@@ -43,7 +43,7 @@ A plan is always worked out from three things: the requirements, the knowledge b
 
 The two stacks are meant to be a real choice. The free stack is the cheapest one that fits. The paid stack is then chosen against it: where both would use the same tool, it takes the next established option that suits the project, unless that would score far lower, cost far more, need a language nobody knows, or add a second platform. When a part stays the same, the plan says why. Only technologies with a maturity rating of 4 or 5 are suggested. The rest can still be picked by hand. These rules are in `packages/core/src/recommendation/engine.ts`.
 
-The interface follows the look of Coolify's dashboard: dark surfaces, a side menu and violet actions. The colours and shared styles are in `apps/web/src/app/globals.css`.
+The interface follows Coolify's look: dark surfaces and violet actions. Every page has a bar at the top. Only the docs have a sidebar. The docs are written in `apps/web/src/lib/docs.ts`, and a page added there appears in the sidebar by itself. The product pictures on the website are in `apps/web/public/shots`. Run `pnpm --filter @stackwise/web shots` with the site running to take them again. The colours and shared styles are in `apps/web/src/app/globals.css`.
 
 ## AI is optional
 

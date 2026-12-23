@@ -42,6 +42,33 @@ test("the homepage example sets two different stacks side by side", async ({ pag
   }
 });
 
+test("the top bar reaches every page, and only the docs have a sidebar", async ({ page }) => {
+  await page.goto("/");
+  const main = page.getByRole("navigation", { name: "Main" }), side = page.getByRole("navigation", { name: "Docs", exact: true });
+  for (const [name, path] of [["How to use", "/how-to-use"], ["Technologies", "/technologies"], ["About", "/about"], ["Home", "/"]] as const) {
+    await main.getByRole("link", { name, exact: true }).click();
+    await page.waitForURL((u) => u.pathname === path);
+    await expect(main.getByRole("link", { name, exact: true })).toHaveAttribute("aria-current", "page");
+    await expect(side).toHaveCount(0);
+  }
+  await main.getByRole("link", { name: "Docs", exact: true }).click();
+  await expect(side).toBeVisible();
+
+  // Every page in the sidebar opens, and every link inside the docs leads somewhere.
+  const pages = await side.getByRole("link").evaluateAll((l) => l.map((a) => a.getAttribute("href")!)), links = new Set<string>();
+  expect(pages.length).toBeGreaterThan(8);
+  for (const p of pages) { expect((await page.goto(p))!.status(), p).toBe(200); for (const h of await page.locator("article a").evaluateAll((l) => l.map((a) => a.getAttribute("href")!))) links.add(h); }
+  for (const h of links) expect((await page.request.get(h)).status(), h).toBe(200);
+  expect((await page.request.get("/docs/nothing-here")).status()).toBe(404);
+
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto("/docs");
+  await page.getByRole("button", { name: "Docs: Introduction" }).click();
+  await side.getByRole("link", { name: "Your first plan" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Your first plan" })).toBeVisible();
+  await expect(side).toBeHidden();
+});
+
 test("a guest goes from an idea to a changed plan and its documents", async ({ page }) => {
   await plan(page);
   await expect(page.getByRole("heading", { name: "Start with the free stack" })).toBeVisible();
@@ -193,7 +220,7 @@ test("an administrator updates a price", async ({ page }) => {
 });
 
 test("public pages and every part of a plan meet WCAG AA", async ({ page }) => {
-  for (const u of ["/", "/new", "/technologies", "/technologies/paystack", "/login", "/signup"]) { await page.goto(u); await accessible(page, u); }
+  for (const u of ["/", "/how-to-use", "/about", "/docs", "/docs/choosing", "/docs/install", "/new", "/technologies", "/technologies/paystack", "/login", "/signup"]) { await page.goto(u); await accessible(page, u); }
   await plan(page);
   for (const t of ["Overview", "Stacks", "Free or paid", "Architecture", "Costs", "Roadmap", "Documents"]) { await tab(page, t); await page.waitForTimeout(400); await accessible(page, t); }
   await tab(page, "Stacks");
@@ -204,7 +231,7 @@ test("public pages and every part of a plan meet WCAG AA", async ({ page }) => {
 test("nothing spills sideways on a phone", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 780 });
   await plan(page);
-  for (const u of ["/", "/new", "/technologies", "/technologies/supabase", "/login", ...["overview", "stacks", "compare", "architecture", "costs", "roadmap", "documents"].map((t) => `/plan?tab=${t}`)]) {
+  for (const u of ["/", "/how-to-use", "/about", "/docs", "/docs/choosing", "/docs/install", "/docs/deploy", "/new", "/technologies", "/technologies/supabase", "/login", ...["overview", "stacks", "compare", "architecture", "costs", "roadmap", "documents"].map((t) => `/plan?tab=${t}`)]) {
     await page.goto(u); await page.waitForTimeout(400);
     expect.soft(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), u).toBeLessThanOrEqual(0);
   }

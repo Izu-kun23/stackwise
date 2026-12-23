@@ -1,8 +1,8 @@
 "use client";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useEffect, useState, type ComponentType } from "react";
-import { BookOpenCheck, ChevronRight, Columns2, FilePlus2, House, Layers, LayoutGrid, LogIn, Menu, X } from "lucide-react";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { ChevronDown, Menu, X } from "lucide-react";
 import { auth } from "@/lib/auth";
 
 export function Mark({ size = 24 }: { size?: number }) {
@@ -14,63 +14,41 @@ export function Mark({ size = 24 }: { size?: number }) {
     </svg>
   );
 }
-type Item = { href: string; text: string; icon: ComponentType<{ size?: number; "aria-hidden"?: boolean }> };
+export const Brand = () => <Link href="/" className="flex items-center gap-2.5 font-semibold text-xl tracking-tight"><Mark />Stackwise</Link>;
 
-function useGroups() {
-  const { data, isPending } = auth.useSession();
-  const groups: [string, Item[]][] = [
-    ["Plan", [{ href: "/", text: "Home", icon: House }, { href: "/new", text: "New plan", icon: FilePlus2 }, ...(data ? [{ href: "/dashboard", text: "Projects", icon: LayoutGrid }, { href: "/compare", text: "Compare", icon: Columns2 }] : [])]],
-    ["Library", [{ href: "/technologies", text: "Technologies", icon: Layers }, ...(data?.user.role === "admin" ? [{ href: "/admin/knowledge", text: "Knowledge base", icon: BookOpenCheck }] : [])]],
-  ];
-  return { groups, user: data?.user, isPending };
-}
+const PAGES: [string, string][] = [["/", "Home"], ["/how-to-use", "How to use"], ["/technologies", "Technologies"], ["/docs", "Docs"], ["/about", "About"]];
 
-function Links() {
-  const path = usePathname(), { groups, user, isPending } = useGroups();
-  const here = (h: string) => (h === "/" ? path === "/" : path.startsWith(h) || (h === "/dashboard" && path.startsWith("/projects")) || (h === "/new" && path === "/plan"));
+/** The bar at the top of every page. */
+export function Header() {
+  const path = usePathname(), router = useRouter(), { data, isPending } = auth.useSession();
+  const [menu, setMenu] = useState(false), [mine, setMine] = useState(false);
+  useEffect(() => { setMenu(false); setMine(false); }, [path]);
+  const user = data?.user;
+  const here = (h: string) => (h === "/" ? path === "/" : path === h || path.startsWith(`${h}/`) || (h === "/dashboard" && path.startsWith("/projects"))) ? "page" as const : undefined;
+  const own: [string, string][] = user ? [["/dashboard", "Projects"], ["/compare", "Compare projects"], ...(user.role === "admin" ? [["/admin/knowledge", "Knowledge base"] as [string, string]] : []), ["/account", "Account"]] : [];
+  const link = ([href, text]: [string, string]) => <Link key={href} href={href} aria-current={here(href)} className="nav-item">{text}</Link>;
+  const leave = async () => { await auth.signOut(); setMine(false); setMenu(false); router.push("/"); router.refresh(); };
   return (
-    <>
-      <div className="space-y-6">{groups.map(([name, items]) => (
-        <div key={name}><p className="nav-head">{name}</p>{items.map(({ href, text, icon: I }) => <Link key={href} href={href} aria-current={here(href) ? "page" : undefined} className="nav-item"><I size={18} aria-hidden />{text}</Link>)}</div>
-      ))}</div>
-      <div className="mt-auto pt-6 space-y-2">
-        {isPending ? <span className="block h-10" /> : user
-          ? <Link href="/account" aria-current={path === "/account" ? "page" : undefined} className="nav-item border !border-[#333] bg-raised"><span aria-hidden className="size-6 grid place-items-center rounded-full bg-brand text-white text-[.8rem]">{user.name.slice(0, 1).toUpperCase()}</span><span className="truncate">{user.name.split(" ")[0]}</span></Link>
-          : <><Link href="/login" aria-current={path === "/login" ? "page" : undefined} className="nav-item"><LogIn size={18} aria-hidden />Sign in</Link><Link href="/signup" className="btn btn-main w-full">Create account</Link></>}
+    <header className="no-print sticky top-0 z-30 border-b bg-ground/90 backdrop-blur-md" onKeyDown={(e) => { if (e.key === "Escape") { setMenu(false); setMine(false); } }}>
+      <div className="mx-auto max-w-7xl h-16 px-4 sm:px-8 flex items-center gap-8">
+        <Brand />
+        <nav aria-label="Main" className="hidden lg:flex items-center gap-0.5">{PAGES.map(link)}</nav>
+        <div className="ml-auto hidden lg:flex items-center gap-2">
+          {isPending ? null : user ? <>
+            {link(["/dashboard", "Projects"])}
+            <Link href="/new" className="btn btn-main btn-small">New plan</Link>
+            <div className="relative" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setMine(false); }}>
+              <button className="nav-item" aria-expanded={mine} aria-controls="mine" onClick={() => setMine(!mine)}><span aria-hidden className="size-6 grid place-items-center rounded-full bg-brand text-white text-[.8rem]">{user.name.slice(0, 1).toUpperCase()}</span><span className="max-w-32 truncate">{user.name.split(" ")[0]}</span><ChevronDown size={15} aria-hidden /></button>
+              {mine && <div id="mine" className="absolute right-0 top-full mt-2 w-56 panel !bg-raised p-1.5 shadow-xl shadow-black/50">{own.map(link)}<button className="nav-item w-full" onClick={() => void leave()}>Sign out</button></div>}
+            </div>
+          </> : <>{link(["/login", "Sign in"])}<Link href="/signup" className="btn btn-main btn-small">Create account</Link></>}
+        </div>
+        <button className="btn btn-small ml-auto lg:hidden" aria-expanded={menu} aria-controls="menu" onClick={() => setMenu(!menu)}>{menu ? <X size={18} aria-hidden /> : <Menu size={18} aria-hidden />}Menu</button>
       </div>
-    </>
-  );
-}
-const Brand = () => <Link href="/" className="flex items-center gap-2.5 font-semibold text-xl tracking-tight"><Mark />Stackwise</Link>;
-
-export function Sidebar() {
-  return (
-    <aside className="no-print hidden lg:flex fixed inset-y-0 left-0 w-60 flex-col border-r bg-side px-3 pb-4 overflow-y-auto">
-      <div className="h-14 shrink-0 flex items-center px-3 mb-3"><Brand /></div>
-      <nav aria-label="Main" className="flex-1 flex flex-col"><Links /></nav>
-    </aside>
-  );
-}
-
-/** The bar for small screens, where the side menu folds away. */
-export function PhoneBar() {
-  const path = usePathname();
-  const [open, setOpen] = useState(false);
-  useEffect(() => setOpen(false), [path]);
-  return (
-    <header className="no-print lg:hidden border-b bg-side">
-      <div className="px-4 h-14 flex items-center justify-between"><Brand />
-        <button className="btn btn-small" aria-expanded={open} aria-controls="menu" onClick={() => setOpen(!open)}>{open ? <X size={18} aria-hidden /> : <Menu size={18} aria-hidden />}Menu</button></div>
-      {open && <nav id="menu" aria-label="Main" className="border-t px-3 py-4 flex flex-col"><Links /></nav>}
+      {menu && <nav id="menu" aria-label="Main" className="lg:hidden border-t px-3 py-3 max-h-[calc(100dvh-4rem)] overflow-y-auto">
+        {PAGES.map(link)}
+        <div className="border-t mt-3 pt-3">{user ? <>{link(["/new", "New plan"])}{own.map(link)}<button className="nav-item w-full" onClick={() => void leave()}>Sign out</button></> : <>{link(["/login", "Sign in"])}<Link href="/signup" className="btn btn-main w-full mt-2">Create account</Link></>}</div>
+      </nav>}
     </header>
   );
-}
-
-const NAMES: Record<string, string> = { new: "New plan", dashboard: "Projects", compare: "Compare", technologies: "Technologies", admin: "Knowledge base", account: "Account", login: "Sign in", signup: "Create account", reset: "New password", workspaces: "Workspace", invite: "Invitation" };
-
-/** Says where you are. A plan has a bar of its own with its name and actions. */
-export function TopBar() {
-  const first = usePathname().split("/")[1] ?? "";
-  if (first === "plan" || first === "projects") return null;
-  return <div className="no-print hidden lg:flex h-14 items-center gap-2.5 border-b bg-side px-8 font-medium"><span className="text-soft">Stackwise</span><ChevronRight size={15} aria-hidden className="text-soft" /><span>{first ? (NAMES[first] ?? "Page") : "Home"}</span></div>;
 }

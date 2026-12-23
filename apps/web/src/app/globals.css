@@ -34,11 +34,13 @@
   --text-xl: 1.125rem;
   --text-2xl: 1.25rem;
   --text-3xl: 1.625rem;
-  --text-4xl: 1.875rem;
+  --text-4xl: 2.25rem;
+  --text-5xl: 3.25rem;
+  --text-6xl: 4.25rem;
 }
 
 @layer base {
-  html { color-scheme: dark; scroll-padding-top: 5rem; background: var(--color-ground); }
+  html { color-scheme: dark; scroll-padding-top: 6rem; background: var(--color-ground); }
   @media (min-width: 64rem) { html { font-size: 93.75%; } }
   body { background: var(--color-ground); color: var(--color-ink); font-family: var(--font-sans); font-size: 1rem; line-height: 1.55; -webkit-font-smoothing: antialiased; }
   h1, h2, h3, h4 { font-weight: 600; line-height: 1.25; letter-spacing: -0.012em; text-wrap: balance; }
@@ -77,7 +79,11 @@
   .nav-item:hover { background: #1c1c1c; color: var(--color-ink); }
   .nav-item[aria-current] { background: var(--color-sunk); color: #fff; }
   .nav-item[aria-current] > svg { color: var(--color-ink); }
-  .nav-head { padding: 0 .75rem; margin-bottom: .35rem; font-size: .87rem; color: #969696; }
+  .tab { display: inline-flex; align-items: center; gap: .5rem; min-height: 3rem; padding: 0 .85rem; font-weight: 500; color: var(--color-soft); white-space: nowrap; border-bottom: 2px solid transparent; }
+  .tab:hover { color: var(--color-ink); }
+  .tab:focus-visible { outline-offset: -3px; }
+  .tab[aria-current] { color: var(--color-ink); border-color: var(--color-violet); }
+  .hero { background: radial-gradient(60rem 34rem at 50% -8rem, #2a1458 0%, #150c2a 45%, transparent 75%); }
   .pill { display: inline-flex; align-items: center; gap: .45rem; padding: .15rem .65rem; border-radius: 99px; border: 1px solid #353535; background: var(--color-raised); font-size: .9rem; font-weight: 500; white-space: nowrap; }
   .dot { width: .5rem; height: .5rem; border-radius: 99px; flex: none; }
   .marked { background: var(--color-mark-wash); color: #fde68a; padding: .05em .22em; margin: 0 -.06em; border-radius: 4px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
@@ -106,6 +112,15 @@
 .prose-doc thead tr { background: transparent; }
 .prose-doc th { text-align: left; border-bottom: 1px solid var(--color-edge); padding: .4rem .75rem .4rem 0; }
 .prose-doc td { vertical-align: top; border-bottom: 1px solid var(--color-line); padding: .45rem .75rem .45rem 0; }
+.docs h2 { font-size: 1.4rem; margin: 2.4rem 0 .6rem; }
+.docs p, .docs li { color: #cfcfcf; }
+.docs strong, .docs a { color: var(--color-ink); }
+.docs a { text-decoration-color: var(--color-violet); }
+.docs table { font-size: 1rem; }
+.docs th, .docs td { padding: .65rem 1rem; }
+.docs tr:last-child td { border-bottom: 0; }
+.docs blockquote { border: 1px solid var(--color-line); border-radius: var(--radius-md); background: var(--color-panel); padding: .25rem 1.1rem; margin: 1rem 0; }
+.docs pre code { background: none; border: 0; padding: 0; }
 
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } }
 @media print {

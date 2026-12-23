@@ -24,7 +24,8 @@ const Costs = dynamic(() => import("./costs").then((m) => m.Costs), { ssr: false
 
 const TABS = { overview: "Overview", stacks: "Stacks", compare: "Free or paid", architecture: "Architecture", costs: "Costs", roadmap: "Roadmap", documents: "Documents", history: "History", discussion: "Discussion" } as const;
 type Tab = keyof typeof TABS;
-const GROUPS: [string, Tab[]][] = [["Recommendation", ["overview", "stacks", "compare"]], ["Build", ["architecture", "costs", "roadmap", "documents"]], ["Team", ["history", "discussion"]]];
+/** Tabs that only a saved project has. */
+const TEAM: Tab[] = ["history", "discussion"];
 const ICON = { overview: Gauge, stacks: Layers, compare: Columns2, architecture: Waypoints, costs: CircleDollarSign, roadmap: ListChecks, documents: FileText, history: Clock, discussion: MessageSquare };
 
 export function PlanWorkspace({ initial, project: first }: { initial: { input: BlueprintInput; blueprint: Blueprint }; project: Project | null }) {
@@ -45,7 +46,7 @@ export function PlanWorkspace({ initial, project: first }: { initial: { input: B
   const readOnly = project?.role === "viewer";
   const dirty = !!project && JSON.stringify(input) !== saved;
   const asked = params.get("tab") as Tab | null;
-  const tab: Tab = asked && asked in TABS && (project || !["history", "discussion"].includes(asked)) ? asked : "overview";
+  const tab: Tab = asked && asked in TABS && (project || !TEAM.includes(asked)) ? asked : "overview";
   const tier: Tier = params.get("stack") === "paid" ? "paid" : params.get("stack") === "free" ? "free" : blueprint.comparison.verdict.tier;
   const go = useCallback((next: { tab?: Tab; stack?: Tier }) => {
     const q = new URLSearchParams(window.location.search);
@@ -125,11 +126,11 @@ export function PlanWorkspace({ initial, project: first }: { initial: { input: B
 
   return (
     <PlanCtx value={plan}>
-      <div className="lg:sticky lg:top-0 z-20 border-b bg-side px-4 sm:px-8 py-2.5 lg:min-h-14 flex flex-wrap items-center gap-x-6 gap-y-3 justify-between">
+      <div className="mx-auto w-full max-w-7xl px-4 sm:px-8 pt-6 pb-4 flex flex-wrap items-center gap-x-6 gap-y-3 justify-between">
           <div className="min-w-0 flex items-center gap-2.5">
             {project ? <Link href="/dashboard" className="no-print text-soft hover:text-ink font-medium">Projects</Link> : <Link href="/new" className="no-print text-soft hover:text-ink font-medium">New plan</Link>}
             <ChevronRight size={15} aria-hidden className="no-print text-soft shrink-0" />
-            <h1 className="text-lg min-w-0 break-words">{r.name}</h1>
+            <h1 className="text-xl min-w-0 break-words">{r.name}</h1>
             {project && dirty && <span className="pill no-print"><span aria-hidden className="dot bg-warn" />Unsaved</span>}
           </div>
           <div className="no-print flex flex-wrap items-center gap-3">
@@ -142,16 +143,12 @@ export function PlanWorkspace({ initial, project: first }: { initial: { input: B
           </div>
       </div>
 
-      <div className="flex-1 grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[14rem_minmax(0,1fr)] print:block">
-        <nav aria-label="Parts of the plan" className="no-print border-b lg:border-b-0 lg:border-r bg-side scroll-x lg:overflow-visible">
-          <div className="flex lg:flex-col gap-1 lg:gap-5 min-w-max lg:min-w-0 px-3 py-2 lg:py-5 lg:sticky lg:top-14">
-            {GROUPS.filter(([name]) => project || name !== "Team").map(([name, tabs]) => (
-              <div key={name} className="flex lg:flex-col gap-1 lg:gap-0"><p className="nav-head hidden lg:block">{name}</p>
-                {tabs.map((t) => { const I = ICON[t]; return <button key={t} ref={t === tab ? (el) => { const box = el?.closest("nav"); if (el && box) box.scrollLeft = el.offsetLeft - box.offsetLeft - 24; } : undefined} aria-current={t === tab ? "page" : undefined} onClick={() => go({ tab: t })} className="nav-item lg:w-full"><I size={17} aria-hidden />{TABS[t]}</button>; })}</div>
-            ))}
-          </div>
-        </nav>
-        <div className="min-w-0 px-4 sm:px-8 pt-7"><div className="mx-auto max-w-6xl">
+      <nav aria-label="Parts of the plan" className="no-print sticky top-16 z-20 border-b bg-ground">
+        <div className="scroll-x mx-auto max-w-7xl px-2 sm:px-6"><div className="flex min-w-max">
+          {(Object.keys(TABS) as Tab[]).filter((t) => project || !TEAM.includes(t)).map((t) => { const I = ICON[t]; return <button key={t} ref={t === tab ? (el) => { const box = el?.closest<HTMLElement>(".scroll-x"); if (el && box) box.scrollLeft = el.offsetLeft - 24; } : undefined} aria-current={t === tab ? "page" : undefined} onClick={() => go({ tab: t })} className="tab"><I size={17} aria-hidden />{TABS[t]}</button>; })}
+        </div></div>
+      </nav>
+      <div className="mx-auto w-full max-w-7xl min-w-0 px-4 sm:px-8 pt-7">
         <div className="space-y-3 mb-6 empty:hidden no-print">
           {readOnly && <Notice tone="plain">You can view and discuss this project. Ask an owner of the workspace if you need to change it.</Notice>}
           {conflict && <Notice tone="bad" action={<button className="btn btn-small" onClick={() => void reload()}>Load their version</button>}>Someone else saved this project while you were working. Loading their version replaces your unsaved changes.</Notice>}
@@ -170,7 +167,6 @@ export function PlanWorkspace({ initial, project: first }: { initial: { input: B
           {tab === "discussion" && project && <Discussion />}
         </div>
         <p className="sr-only" role="status">{busy ? "Working out the plan" : `${TIER_TEXT[tier]}: ${fmt(blueprint.stacks[tier].costs[stage]!.total)} a month at your expected size`}</p>
-        </div></div>
       </div>
       {part && <PartDrawer slot={part} onClose={() => setPart(null)} />}
     </PlanCtx>
