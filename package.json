@@ -1,0 +1,22 @@
+{
+  "name": "stackwise",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.8.1",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "dev": "pnpm --parallel --filter @stackwise/api --filter @stackwise/web dev",
+    "build": "pnpm --filter @stackwise/web build",
+    "start": "pnpm --parallel --filter @stackwise/api --filter @stackwise/web start",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm --filter @stackwise/core test && pnpm --filter @stackwise/api test",
+    "test:e2e": "pnpm --filter @stackwise/web test:e2e",
+    "db:up": "docker compose up -d --wait db",
+    "db:generate": "pnpm --filter @stackwise/api db:generate",
+    "db:migrate": "pnpm --filter @stackwise/api db:migrate",
+    "db:seed": "pnpm --filter @stackwise/api db:seed",
+    "admin:grant": "pnpm --filter @stackwise/api admin:grant",
+    "kb:check-links": "pnpm --filter @stackwise/api kb:check-links",
+    "setup": "node scripts/setup.mjs"
+  }
+}
