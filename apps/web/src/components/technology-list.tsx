@@ -30,7 +30,7 @@ export function TechnologyList({ list }: { list: Item[] }) {
             <li key={t.id} className="relative rounded-lg border bg-raised p-4 flex flex-col gap-3 hover:!border-edge">
               <h3 className="flex items-center gap-3.5 text-lg"><TechIcon tech={t} size={22} tile /><Link href={`/technologies/${t.id}`} className="after:absolute after:inset-0">{t.name}</Link></h3>
               <p className="text-soft flex-1">{t.description}</p>
-              <p className="border-t !border-edge pt-3 flex flex-wrap gap-2"><span className="pill">{PRICING_CLASSES[t.pricingClass]}</span>{!isTrusted(t) && <span className="pill text-warn">Newer, only if you pick it</span>}</p>
+              <p className="border-t !border-edge pt-3 flex flex-wrap gap-2"><span className="pill !whitespace-normal">{PRICING_CLASSES[t.pricingClass]}</span>{!isTrusted(t) && <span className="pill !whitespace-normal text-warn">Newer, only if you pick it</span>}</p>
             </li>))}</ul></section>
       ))}</div>
       {!n && <p>Nothing matches those filters. Clear one to see more.</p>}

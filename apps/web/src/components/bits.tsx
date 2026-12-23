@@ -7,12 +7,12 @@ import { ICONS } from "@/lib/icons";
 const rgb = (hex: string) => { const n = parseInt(hex.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255] as const; };
 const luminance = (hex: string) => { const [r, g, b] = rgb(hex); return (0.299 * r + 0.587 * g + 0.114 * b) / 255; };
 /** Dark brand colours disappear on a dark page, so they are mixed towards white until they can be seen. */
-const visible = (hex: string) => { const k = Math.min(0.85, Math.max(0, (0.5 - luminance(hex)) * 1.7)); return `rgb(${rgb(hex).map((c) => Math.round(c + (255 - c) * k)).join(" ")})`; };
+const visible = (hex: string, aim = 0.5) => { const k = Math.min(0.85, Math.max(0, (aim - luminance(hex)) * 1.7)); return `rgb(${rgb(hex).map((c) => Math.round(c + (255 - c) * k)).join(" ")})`; };
 
 /** The brand's icon, or its first letters when it does not publish one. Always shown beside the name. With `tile` it sits on a tinted square. */
 export function TechIcon({ tech, size = 24, tile }: { tech: Pick<Technology, "name" | "icon" | "color">; size?: number; tile?: boolean }) {
   const path = tech.icon ? ICONS[tech.icon] : undefined;
-  const hex = /^#[0-9a-f]{6}$/i.test(tech.color) ? tech.color : "#8f8f8f", color = visible(hex);
+  const hex = /^#[0-9a-f]{6}$/i.test(tech.color) ? tech.color : "#8f8f8f", color = visible(hex, path ? 0.5 : 0.72);
   const tint = color.replace(")", " / .16)");
   const mark = path ? <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden className="shrink-0"><path d={path} fill={color} /></svg>
     : <span aria-hidden className="shrink-0 grid place-items-center rounded-sm font-semibold" style={{ width: size, height: size, background: tile ? undefined : tint, color, fontSize: size * (tile ? 0.72 : 0.5) }}>{tech.name.replace(/^(Amazon|AWS)\s+/, "").slice(0, 2)}</span>;
