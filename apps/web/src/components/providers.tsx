@@ -45,7 +45,7 @@ export function Providers({ children }: { children: ReactNode }) {
       {children}
       <div className="no-print fixed z-50 bottom-4 inset-x-4 sm:left-auto sm:w-96 space-y-2" aria-live="polite">
         {notes.map((n) => (
-          <div key={n.id} role={n.bad ? "alert" : "status"} className={`flex items-start gap-3 rounded-md px-4 py-3 border shadow-xl ${n.bad ? "bg-bad-wash text-bad !border-[#5a2626]" : "bg-raised text-ink !border-edge"}`}>
+          <div key={n.id} role={n.bad ? "alert" : "status"} className={`flex items-start gap-3 rounded-md px-4 py-3 border shadow-xl ${n.bad ? "bg-bad-wash text-bad !border-[#f0b9b3]" : "bg-panel text-ink !border-edge"}`}>
             <p className="flex-1">{n.text}</p>
             <button aria-label="Close this message" onClick={() => setNotes((l) => l.filter((x) => x.id !== n.id))} className="p-1 -m-1"><X size={18} aria-hidden /></button>
           </div>

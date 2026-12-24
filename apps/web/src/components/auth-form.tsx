@@ -18,7 +18,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
     router.replace(next); router.refresh();
   }
   return (
-    <div className="mx-auto max-w-md px-4 pt-12">
+    <div className="mx-auto w-full max-w-md px-4 pt-12">
       <h1 className="text-3xl">{mode === "login" ? "Sign in" : "Create an account"}</h1>
       <p className="mt-2 text-soft">{next === "/plan" ? "Your plan is waiting. You can save it as soon as you are in." : mode === "login" ? "Open your saved projects." : "Save plans, keep their history and work on them with other people."}</p>
       <form onSubmit={(e) => void submit(e)} className="mt-7 space-y-5">
@@ -37,9 +37,9 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
 export function ResetForm() {
   const router = useRouter(), token = useSearchParams().get("token"), { say } = useShared();
   const [password, setPassword] = useState(""), [error, setError] = useState("");
-  if (!token) return <div className="mx-auto max-w-md px-4 pt-12"><h1 className="text-3xl">This link has expired</h1><p className="mt-3">Ask for a new one from the <Link className="link" href="/login">sign-in page</Link>.</p></div>;
+  if (!token) return <div className="mx-auto w-full max-w-md px-4 pt-12"><h1 className="text-3xl">This link has expired</h1><p className="mt-3">Ask for a new one from the <Link className="link" href="/login">sign-in page</Link>.</p></div>;
   return (
-    <form className="mx-auto max-w-md px-4 pt-12 space-y-5" onSubmit={async (e) => { e.preventDefault(); const r = await auth.resetPassword({ newPassword: password, token }); if (r.error) setError(r.error.message ?? "That did not work."); else { say("Password changed. Sign in with the new one."); router.replace("/login"); } }}>
+    <form className="mx-auto w-full max-w-md px-4 pt-12 space-y-5" onSubmit={async (e) => { e.preventDefault(); const r = await auth.resetPassword({ newPassword: password, token }); if (r.error) setError(r.error.message ?? "That did not work."); else { say("Password changed. Sign in with the new one."); router.replace("/login"); } }}>
       <h1 className="text-3xl">Choose a new password</h1>{error && <Notice tone="bad">{error}</Notice>}
       <div><label className="label" htmlFor="np">New password</label><input id="np" className="field" type="password" autoComplete="new-password" minLength={10} required value={password} onChange={(e) => setPassword(e.target.value)} /><p className="text-soft mt-1">At least 10 characters.</p></div>
       <button className="btn btn-main">Change password</button>

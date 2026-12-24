@@ -1,5 +1,5 @@
 "use client";
-import { COST_KINDS, costStack, SCENARIOS, seatsFor, TIERS, totalDays, usageFor, type CostLine, type Tier } from "@stackwise/core";
+import { byTier, COST_KINDS, costStack, SCENARIOS, seatsFor, TIERS, totalDays, usageFor, type CostLine, type Tier } from "@stackwise/core";
 import { useMemo, useState } from "react";
 import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { TechIcon, TierSwitch, TIER_TEXT, tierStyle } from "../bits";
@@ -30,9 +30,9 @@ export function Costs() {
   const [step, setStep] = useState(() => stepOf(SCENARIOS[stageOf(b)]!.mau));
   const [rate, setRate] = useState("");
   const users = usersAt(step);
-  const techs = useMemo(() => Object.fromEntries(TIERS.map((t) => [t, b.stacks[t].picks.map((p) => b.technologies[p.techId]!)])) as Record<Tier, (typeof b.technologies)[string][]>, [b]);
-  const curve = useMemo(() => Array.from({ length: STEPS + 1 }, (_, i) => { const n = usersAt(i), seats = seatsFor(n); return { users: n, free: costStack(techs.free, n, "free", r, seats).total, paid: costStack(techs.paid, n, "paid", r, seats).total }; }), [techs, r]);
-  const now = useMemo(() => ({ free: costStack(techs.free, users, "free", r), paid: costStack(techs.paid, users, "paid", r) }), [techs, users, r]);
+  const parts = useMemo(() => byTier((t) => b.stacks[t].picks.map((p) => ({ slot: p.slot, tech: b.technologies[p.techId]! }))), [b]);
+  const curve = useMemo(() => Array.from({ length: STEPS + 1 }, (_, i) => { const n = usersAt(i), seats = seatsFor(n); return { users: n, ...byTier((t) => costStack(parts[t], n, t, r, seats).total) }; }), [parts, r]);
+  const now = useMemo(() => byTier((t) => costStack(parts[t], users, t, r)), [parts, users, r]);
   const s = b.stacks[tier], use = usageFor(users, r), [lo, hi] = totalDays(s.roadmap);
   const half = curve.find((c) => c.free > 0);
   const perDay = Number(rate);
@@ -45,20 +45,20 @@ export function Costs() {
         <h2 id="run" className="text-2xl">Running costs as you grow</h2>
         <div className="mt-5 max-w-3xl">
           <label htmlFor="users" className="label">People using it each month: <span className="num text-xl">{count(users)}</span></label>
-          <input id="users" type="range" min={0} max={STEPS} value={step} onChange={(e) => setStep(Number(e.target.value))} aria-valuetext={`${count(users)} users`} className="w-full h-11 accent-violet" />
+          <input id="users" type="range" min={0} max={STEPS} value={step} onChange={(e) => setStep(Number(e.target.value))} aria-valuetext={`${count(users)} users`} className="w-full h-11 accent-teal" />
           <div className="flex flex-wrap gap-2">{SCENARIOS.map((x) => <button key={x.key} className="btn btn-small" aria-pressed={stepOf(x.mau) === step} onClick={() => setStep(stepOf(x.mau))}>{x.label}</button>)}</div>
         </div>
         <div className="mt-7 grid lg:grid-cols-[15rem_1fr] gap-8 items-center">
           <dl className="flex lg:flex-col gap-8 lg:gap-6">{TIERS.map((t) => <div key={t}><dt className="flex items-center gap-2"><span aria-hidden className={`w-5 h-1 ${tierStyle(t).bg}`} />{TIER_TEXT[t]}</dt><dd><span className="num text-4xl">{fmt(now[t].total)}</span> <span className="text-soft">a month{now[t].lines.some((l) => l.capped) && ", or more"}</span></dd></div>)}</dl>
-          <div className="panel p-4 pr-6 min-w-0" role="img" aria-label={`Line chart of monthly cost against users. At ${count(users)} users the free stack costs ${fmt(now.free.total)} and the paid stack ${fmt(now.paid.total)}. The table below has the detail.`}>
+          <div className="panel p-4 pr-6 min-w-0" role="img" aria-label={`Line chart of monthly cost against users. At ${count(users)} users ${TIERS.map((t) => `the ${TIER_TEXT[t].toLowerCase()} costs ${fmt(now[t].total)}`).join(", ")}. The table below has the detail.`}>
             <ResponsiveContainer width="100%" height={300}>
               <LineChart data={shown} margin={{ top: 10, right: 10, bottom: 4, left: 8 }} accessibilityLayer={false}>
-                <CartesianGrid vertical={false} stroke="#262626" />
-                <XAxis dataKey="users" type="number" scale="log" domain={["dataMin", "dataMax"]} ticks={[50, 200, 1000, 5000, 20000, 50000, 200000].filter((n) => n <= shown.at(-1)!.users)} tickFormatter={(n: number) => (n >= 1000 ? `${n / 1000}k` : String(n))} tick={{ fill: "#a3a3a3", fontSize: 13 }} stroke="#3a3a3a" />
-                <YAxis width={72} tickFormatter={(n: number) => fmt(n)} tick={{ fill: "#a3a3a3", fontSize: 13 }} axisLine={false} tickLine={false} />
-                <Tooltip content={<Tip />} cursor={{ stroke: "#a3a3a3" }} />
-                <ReferenceLine x={users} stroke="#a3a3a3" strokeWidth={1.5} strokeDasharray="6 4" />
-                {TIERS.map((t) => <Line key={t} dataKey={t} stroke={tierStyle(t).hex} strokeWidth={2} dot={false} activeDot={{ r: 5, stroke: "#161616", strokeWidth: 2 }} isAnimationActive={false} type="linear" />)}
+                <CartesianGrid vertical={false} stroke="#e4e1db" />
+                <XAxis dataKey="users" type="number" scale="log" domain={["dataMin", "dataMax"]} ticks={[50, 200, 1000, 5000, 20000, 50000, 200000].filter((n) => n <= shown.at(-1)!.users)} tickFormatter={(n: number) => (n >= 1000 ? `${n / 1000}k` : String(n))} tick={{ fill: "#56534c", fontSize: 13 }} stroke="#b8b4aa" />
+                <YAxis width={72} tickFormatter={(n: number) => fmt(n)} tick={{ fill: "#56534c", fontSize: 13 }} axisLine={false} tickLine={false} />
+                <Tooltip content={<Tip />} cursor={{ stroke: "#56534c" }} />
+                <ReferenceLine x={users} stroke="#56534c" strokeWidth={1.5} strokeDasharray="6 4" />
+                {TIERS.map((t) => <Line key={t} dataKey={t} stroke={tierStyle(t).hex} strokeWidth={2} dot={false} activeDot={{ r: 5, stroke: "#ffffff", strokeWidth: 2 }} isAnimationActive={false} type="linear" />)}
               </LineChart>
             </ResponsiveContainer>
           </div>

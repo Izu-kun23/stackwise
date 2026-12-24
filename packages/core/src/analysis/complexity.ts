@@ -1,6 +1,6 @@
 import type { Complexity, ComplexityFactor, ProjectType, Requirements } from "../schema";
 
-const TYPE_BASE: Record<ProjectType, number> = { portfolio: 0, landing: 0, blog: 0, crud: 0, booking: 2, dashboard: 2, ecommerce: 2, community: 2, education: 3, chat: 4, ai: 4, marketplace: 6, social: 6, saas: 6, health: 9, fintech: 13 };
+const TYPE_BASE: Record<ProjectType, number> = { portfolio: 0, landing: 0, blog: 0, crud: 0, booking: 2, listings: 2, api: 2, dashboard: 2, ecommerce: 2, community: 2, education: 3, chat: 4, ai: 4, marketplace: 6, social: 6, saas: 6, health: 9, fintech: 13 };
 
 const LABELS = { 1: "Low complexity", 2: "Moderate complexity", 3: "High complexity", 4: "Enterprise complexity" } as const;
 const GUIDANCE = {

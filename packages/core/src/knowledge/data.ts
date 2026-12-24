@@ -2,6 +2,19 @@ import { CHECKED, FREE_CODE, tech } from "./define";
 
 export const dataServices = [
   tech({
+    id: "sqlite", name: "SQLite", category: "database", slots: ["database"], icon: "sqlite", color: "#003B57",
+    description: "A complete SQL database in one file on the person's own device.",
+    website: "https://www.sqlite.org", docs: "https://www.sqlite.org/docs.html", pricingUrl: null,
+    pricingClass: "open-source", pricingModel: "Public domain", freeTier: "Everything", openSource: true, license: "Public domain", selfHost: true,
+    integrations: ["electron", "tauri", "flutter", "react-native", "native"],
+    advantages: ["Works with no internet at all", "No server, account or bill", "Very well tested"],
+    limitations: ["Data stays on one device unless you add syncing", "The person must back up the file"],
+    ratings: [2, 1, 3, 5, 4, 5, 5, 1], languages: [], runtime: "local-db",
+    strong: { offline: "keeps every record on the device, so it never needs a connection", relational: "links records with ordinary SQL", "low-ops": "has no server to look after", "self-host": "keeps the data with the person who owns it", "full-text": "has text search built in" },
+    betterWhen: "one person or one computer uses the app and it must work offline",
+    cost: FREE_CODE(), quickstart: ["Add the SQLite library for your framework"], verifiedAt: CHECKED, verifiedFrom: "https://www.sqlite.org/whentouse.html",
+  }),
+  tech({
     id: "postgresql", name: "PostgreSQL", category: "database", slots: ["database"], icon: "postgresql", color: "#4169E1",
     description: "An open-source relational database you run yourself, usually on the same server as the backend.",
     website: "https://www.postgresql.org", docs: "https://www.postgresql.org/docs/", pricingUrl: null,
@@ -59,7 +72,7 @@ export const dataServices = [
     advantages: ["Available on nearly every host", "Fast for simple reads", "Familiar to most PHP teams"],
     limitations: ["Fewer advanced features than PostgreSQL", "Backups and updates are your job when self-managed"],
     ratings: [3, 4, 4, 4, 4, 5, 4, 1], languages: [], runtime: "server-db",
-    strong: { relational: "links customers, orders and other records with enforced relationships", transactions: "supports safe multi-step changes" },
+    strong: { relational: "links customers, orders and other records with enforced relationships", transactions: "supports safe multi-step changes", "self-host": "runs on your own server" },
     weak: { "low-ops": "leaves backups and updates to you" },
     betterWhen: "you use Laravel or shared hosting that already includes it",
     cost: FREE_CODE("Runs on the backend server"), quickstart: ["docker run -e MYSQL_ROOT_PASSWORD=change-me -p 3306:3306 mysql:9"],

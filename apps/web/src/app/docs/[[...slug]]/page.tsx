@@ -23,8 +23,8 @@ export default async function Page(props: Props) {
   return (
     <div className="min-w-0 pt-8 xl:grid xl:grid-cols-[minmax(0,1fr)_12rem] xl:gap-12">
       <article className="min-w-0 max-w-[46rem]">
-        <p className="text-violet font-medium">{p.group}</p>
-        <h1 className="mt-1.5 text-[2rem] !leading-tight">{p.title}</h1>
+        <p className="text-soft">{p.group}</p>
+        <h1 className="mt-1.5 text-4xl !leading-tight">{p.title}</h1>
         <p className="mt-3 text-lg text-soft">{p.intro}</p>
         <div className="prose-doc docs mt-6">
           <ReactMarkdown remarkPlugins={[remarkGfm]} components={{

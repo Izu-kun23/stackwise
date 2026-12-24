@@ -1,4 +1,4 @@
-import { buildBlueprint, diffStacks, SLOTS, TIERS, zBlueprintInput, zSlot, type Blueprint, type BlueprintInput, type Catalog } from "@stackwise/core";
+import { buildBlueprint, diffStacks, SLOTS, TIER_NAMES, TIERS, withAllLevels, zBlueprintInput, zSlot, type Blueprint, type BlueprintInput, type Catalog, type Tier } from "@stackwise/core";
 import { and, asc, desc, eq, inArray, max, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";
@@ -14,6 +14,13 @@ const build = (i: BlueprintInput, list: Catalog) => buildBlueprint(i.analysis, l
 /** Compares without regard to key order, which PostgreSQL does not keep. */
 const stable = (x: unknown): string => JSON.stringify(x, (_, val) => (val && typeof val === "object" && !Array.isArray(val) ? Object.fromEntries(Object.entries(val).sort(([a], [b]) => (a < b ? -1 : 1))) : val));
 const same = (a: unknown, b: unknown) => stable(a) === stable(b);
+
+/** Projects and versions saved when there were two levels gain the third one as they are read. */
+function current<T extends { input: BlueprintInput; blueprint: Blueprint }>(row: T, list: Catalog): T {
+  const input = zBlueprintInput.parse(row.input);
+  return { ...row, input, blueprint: withAllLevels(row.blueprint, input, list) };
+}
+const totals = (b: typeof p.blueprint | typeof v.blueprint) => sql<Record<Tier, number[]>>`jsonb_build_object('free', jsonb_path_query_array(${b}, '$.stacks.free.costs[*].total'), 'affordable', jsonb_path_query_array(${b}, '$.stacks.affordable.costs[*].total'), 'paid', jsonb_path_query_array(${b}, '$.stacks.paid.costs[*].total'))`;
 
 /** The saved picture is out of date when a technology it uses now has different facts or prices. */
 function outdated(b: Blueprint, list: Catalog): string[] {
@@ -32,7 +39,7 @@ function describe(before: Blueprint, after: Blueprint, a: BlueprintInput, b: Blu
   const main = parts.filter((x) => x.chosen);
   const list = main.length ? main : parts;
   if (!list.length) return "Choices changed";
-  return `${list[0]!.tier === "free" ? "Free" : "Paid"} stack: ${list.slice(0, 2).map((x) => x.text).join(", ")}${list.length > 2 ? ` and ${list.length - 2} more` : ""}`.slice(0, 120);
+  return `${TIER_NAMES[list[0]!.tier]} stack: ${list.slice(0, 2).map((x) => x.text).join(", ")}${list.length > 2 ? ` and ${list.length - 2} more` : ""}`.slice(0, 120);
 }
 
 async function addVersion(tx: Tx, projectId: string, label: string, input: BlueprintInput, blueprint: Blueprint, userId: string) {
@@ -57,8 +64,8 @@ export const projectRoutes = new Hono<Env>()
       id: p.id, name: p.name, workspaceId: p.workspaceId, updatedAt: p.updatedAt, createdAt: p.createdAt,
       summary: sql<string>`${b}#>>'{requirements,summary}'`, projectType: sql<string>`${b}#>>'{requirements,projectType}'`, scale: sql<string>`${b}#>>'{requirements,scale}'`,
       level: sql<number>`(${b}#>>'{complexity,level}')::int`,
-      free: sql<string[]>`jsonb_path_query_array(${b}, '$.stacks.free.picks[*].techId')`, paid: sql<string[]>`jsonb_path_query_array(${b}, '$.stacks.paid.picks[*].techId')`,
-      freeCosts: sql<number[]>`jsonb_path_query_array(${b}, '$.stacks.free.costs[*].total')`, paidCosts: sql<number[]>`jsonb_path_query_array(${b}, '$.stacks.paid.costs[*].total')`,
+      techs: sql<Record<Tier, string[]>>`jsonb_build_object('free', jsonb_path_query_array(${b}, '$.stacks.free.picks[*].techId'), 'affordable', jsonb_path_query_array(${b}, '$.stacks.affordable.picks[*].techId'), 'paid', jsonb_path_query_array(${b}, '$.stacks.paid.picks[*].techId'))`,
+      costs: totals(b),
       versions: sql<number>`(select count(*)::int from project_version x where x.project_id = "project"."id")`,
     }).from(p).where(inArray(p.workspaceId, mine)).orderBy(desc(p.updatedAt)).limit(500);
     return c.json(rows);
@@ -77,29 +84,30 @@ export const projectRoutes = new Hono<Env>()
   })
   .get("/:id", async (c) => {
     const { project, role } = await needProject(idParam(c, "id", "That project"), c.get("user").id, "viewer");
-    return c.json({ ...project, role, outdated: outdated(project.blueprint, await catalog()) });
+    const list = await catalog(), now = current(project, list);
+    return c.json({ ...now, role, outdated: outdated(now.blueprint, list) });
   })
   .put("/:id", async (c) => {
     const userId = c.get("user").id, id = idParam(c, "id", "That project");
-    const { project } = await needProject(id, userId, "editor");
+    const list = await catalog(), project = current((await needProject(id, userId, "editor")).project, list);
     const { input, revision } = await body(c, z.object({ input: zBlueprintInput, revision: z.number().int() }));
     const old = project.input;
     const structural = !same(input.analysis, old.analysis) || !same(input.overrides, old.overrides);
     // Moving boxes on the diagram keeps the saved prices and does not fill the history.
-    const blueprint = structural ? build(input, await catalog()) : project.blueprint;
+    const blueprint = structural ? build(input, list) : project.blueprint;
     const row = await db.transaction(async (tx) => {
       const x = await save(tx, id, revision, { input, blueprint, name: input.analysis.requirements.name });
       if (structural) await addVersion(tx, id, describe(project.blueprint, blueprint, old, input), input, blueprint, userId);
       return x;
     });
-    return c.json({ ...row, outdated: outdated(row.blueprint, await catalog()) });
+    return c.json({ ...row, outdated: outdated(row.blueprint, list) });
   })
   /** Runs the plan again with today's knowledge base. */
   .post("/:id/refresh", async (c) => {
     const userId = c.get("user").id, id = idParam(c, "id", "That project");
     const { project } = await needProject(id, userId, "editor");
     const { revision } = await body(c, z.object({ revision: z.number().int() }));
-    const blueprint = build(project.input, await catalog());
+    const blueprint = build(zBlueprintInput.parse(project.input), await catalog());
     const row = await db.transaction(async (tx) => {
       const x = await save(tx, id, revision, { blueprint });
       await addVersion(tx, id, "Updated to current prices", project.input, blueprint, userId);
@@ -141,7 +149,7 @@ export const projectRoutes = new Hono<Env>()
     await needProject(id, c.get("user").id, "viewer");
     return c.json(await db.select({
       id: v.id, number: v.number, label: v.label, createdAt: v.createdAt, by: u.name,
-      freeCosts: sql<number[]>`jsonb_path_query_array(${v.blueprint}, '$.stacks.free.costs[*].total')`, paidCosts: sql<number[]>`jsonb_path_query_array(${v.blueprint}, '$.stacks.paid.costs[*].total')`,
+      costs: totals(v.blueprint),
     }).from(v).leftJoin(u, eq(u.id, v.createdBy)).where(eq(v.projectId, id)).orderBy(desc(v.number)).limit(200));
   })
   /** Marks the current state with a name of the person's choosing. */
@@ -201,5 +209,5 @@ export const projectRoutes = new Hono<Env>()
 async function version(projectId: string, id: string) {
   const [row] = await db.select().from(v).where(and(eq(v.projectId, projectId), eq(v.id, id)));
   if (!row) throw notFound("That version");
-  return row;
+  return current(row, await catalog());
 }

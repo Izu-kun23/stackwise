@@ -32,7 +32,7 @@ export function PartDrawer({ slot, onClose }: { slot: Slot; onClose: () => void 
   return (
     <Drawer title={t.name} icon={<TechIcon tech={t} size={28} />} onClose={onClose}>
       <div className="space-y-7">
-        <div><p className="text-soft">{SLOTS[slot]}. {t.description}</p><p className="mt-3 text-lg">{p.explanation}</p></div>
+        <div><p className="text-soft">{SLOTS[slot]}. {t.description}</p><p className="mt-3 text-lg">{p.explanation}</p>{p.notFree && <p className="mt-3"><span className="font-medium">Why it is not free:</span> {p.notFree}.</p>}</div>
         {(p.reasons.length > 0 || p.tradeoffs.length > 0) && <div><h3 className="text-base mb-2">For this project</h3><ul className="space-y-1.5">{p.reasons.map((x) => <li key={x}>{x}</li>)}{p.tradeoffs.map((x) => <li key={x} className="text-warn">{x}</li>)}</ul></div>}
         {line && <div><h3 className="text-base mb-1">At your expected size</h3><p><span className="num text-2xl">{fmt(line.total, true)}</span> a month on the {line.plan} plan{line.capped && ", or more"}.</p>{line.drivers.map((d) => <p key={d} className="text-soft">{d}</p>)}{line.note && <p className="text-soft">{line.note}</p>}</div>}
         <TechFacts t={t} />
@@ -40,7 +40,7 @@ export function PartDrawer({ slot, onClose }: { slot: Slot; onClose: () => void 
           <h3 className="text-base mb-3">Score: {p.score} of 100</h3>
           <dl className="space-y-2">{(Object.keys(SCORE_TEXT) as ScorePart[]).map((k) => {
             const max = Math.max(WEIGHTS[tier][k] + (k === "skills" ? 10 : 0), p.breakdown[k]);
-            return <div key={k} className="grid grid-cols-[1fr_7rem_3rem] gap-3 items-center"><dt>{SCORE_TEXT[k]}</dt><dd aria-hidden className="h-2 rounded-sm bg-line"><span className="block h-2 rounded-sm bg-violet" style={{ width: `${Math.min(100, (p.breakdown[k] / max) * 100)}%` }} /></dd><dd className="num text-right">{Math.round(p.breakdown[k])}</dd></div>;
+            return <div key={k} className="grid grid-cols-[1fr_7rem_3rem] gap-3 items-center"><dt>{SCORE_TEXT[k]}</dt><dd aria-hidden className="h-2 rounded-sm bg-line"><span className="block h-2 rounded-sm bg-teal" style={{ width: `${Math.min(100, (p.breakdown[k] / max) * 100)}%` }} /></dd><dd className="num text-right">{Math.round(p.breakdown[k])}</dd></div>;
           })}</dl>
         </div>
         <div>
@@ -53,6 +53,7 @@ export function PartDrawer({ slot, onClose }: { slot: Slot; onClose: () => void 
                 {!readOnly && <button className="btn btn-small" disabled={busy} onClick={() => { choose(slot, x.id); onClose(); }} aria-label={`Use ${x.name}`}>Use it</button>}
                 <p className="col-span-2 text-soft">Better when {x.betterWhen}.{a.alsoChanges && ` ${a.alsoChanges}.`}</p>
                 {a.trusted === false && <p className="col-span-2 text-warn">Newer and less proven, so it is never suggested automatically.</p>}
+                {a.unsuited && <p className="col-span-2 text-warn">Not a good match here. {a.unsuited}.</p>}
                 {a.blocked && <p className="col-span-2 text-bad">{a.blocked}.</p>}
               </li>
             );

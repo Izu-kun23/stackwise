@@ -14,7 +14,7 @@ type PartNode = Node<{ n: DiagramNode; tech: Technology | null; edge: string }, 
 type LayerNode = Node<{ l: DiagramLayer }, "layer">;
 
 const KINDS: Record<DiagramEdge["kind"], { text: string; color: string; dash?: string }> = {
-  request: { text: "Request", color: "#d6d6d6" }, data: { text: "Records and files", color: "#8f8f8f" }, auth: { text: "Sign-in", color: "#fbbf24" }, event: { text: "Event or alert", color: "#8f8f8f", dash: "6 5" },
+  request: { text: "Request", color: "#131619" }, data: { text: "Records and files", color: "#77736a" }, auth: { text: "Sign-in", color: "#b86a00" }, event: { text: "Event or alert", color: "#77736a", dash: "6 5" },
 };
 const SIDES = [Position.Top, Position.Right, Position.Bottom, Position.Left] as const;
 
@@ -29,7 +29,7 @@ function Part({ data }: NodeProps<PartNode>) {
   );
 }
 function Layer({ data: { l } }: NodeProps<LayerNode>) {
-  return <div className={`rounded-lg ${l.secure ? "border-2 border-dashed !border-soft bg-white/[.05]" : "border bg-white/[.025]"}`} style={{ width: l.width, height: l.height }}><div className="px-3.5 pt-2 flex items-center gap-1.5 font-semibold text-[.9rem]">{l.secure && <Lock size={14} aria-hidden />}{l.label}{l.secure && <span className="font-normal text-soft">private</span>}</div></div>;
+  return <div className={`rounded-lg ${l.secure ? "border-2 border-dashed !border-soft bg-ink/[.05]" : "border bg-ink/[.025]"}`} style={{ width: l.width, height: l.height }}><div className="px-3.5 pt-2 flex items-center gap-1.5 font-semibold text-[.9rem]">{l.secure && <Lock size={14} aria-hidden />}{l.label}{l.secure && <span className="font-normal text-soft">private</span>}</div></div>;
 }
 const nodeTypes = { part: Part, layer: Layer };
 
@@ -44,7 +44,7 @@ function sides(a: DiagramNode, b: DiagramNode): [Position, Position] {
 function toNodes(d: Diagram, techs: Record<string, Technology>, tier: Tier, focus: string | null): Node[] {
   return [
     ...d.layers.map((l): LayerNode => ({ id: `layer-${l.key}`, type: "layer", position: { x: l.x, y: l.y }, data: { l }, draggable: false, selectable: false, focusable: false, connectable: false, zIndex: 0, style: { pointerEvents: "none" } })),
-    ...d.nodes.map((n): PartNode => ({ id: n.id, type: "part", position: { x: n.x, y: n.y }, width: NODE.width, height: NODE.height, data: { n, tech: n.techId ? techs[n.techId]! : null, edge: focus === n.id ? tierStyle(tier).hex : "#3f3f3f" }, zIndex: 2, ariaLabel: `${n.label}, ${n.role}` })),
+    ...d.nodes.map((n): PartNode => ({ id: n.id, type: "part", position: { x: n.x, y: n.y }, width: NODE.width, height: NODE.height, data: { n, tech: n.techId ? techs[n.techId]! : null, edge: focus === n.id ? tierStyle(tier).hex : "#cfcbc2" }, zIndex: 2, ariaLabel: `${n.label}, ${n.role}` })),
   ];
 }
 
@@ -56,7 +56,7 @@ function toEdges(d: Diagram, focus: string | null, edgeId: string | null): Edge[
       const [s, t] = sides(at.get(e.from)!, at.get(e.to)!), k = KINDS[e.kind], near = focus === e.from || focus === e.to;
       const aside = (s === Position.Right || s === Position.Left) && (at.get(e.from)!.layer === "external") !== (at.get(e.to)!.layer === "external") && ext;
       // With everything labelled at once the picture is unreadable, so words appear for the part being looked at.
-      return { id: e.id, source: e.from, target: e.to, sourceHandle: s, targetHandle: t, type: "smoothstep", pathOptions: aside ? { centerX: gutter } : undefined, label: near || edgeId === e.id ? e.label : undefined, labelBgStyle: { fill: "#242424" }, labelBgPadding: [6, 3], selected: edgeId === e.id, zIndex: near ? 3 : 1, interactionWidth: 24, ariaLabel: `${at.get(e.from)!.label} to ${at.get(e.to)!.label}: ${e.label || k.text}`, markerEnd: { type: MarkerType.ArrowClosed, color: k.color }, style: { stroke: k.color, strokeWidth: near ? 2.5 : 1.5, strokeDasharray: k.dash, opacity: focus && !near ? 0.2 : 1 } };
+      return { id: e.id, source: e.from, target: e.to, sourceHandle: s, targetHandle: t, type: "smoothstep", pathOptions: aside ? { centerX: gutter } : undefined, label: near || edgeId === e.id ? e.label : undefined, labelBgStyle: { fill: "#ffffff" }, labelBgPadding: [6, 3], selected: edgeId === e.id, zIndex: near ? 3 : 1, interactionWidth: 24, ariaLabel: `${at.get(e.from)!.label} to ${at.get(e.to)!.label}: ${e.label || k.text}`, markerEnd: { type: MarkerType.ArrowClosed, color: k.color }, style: { stroke: k.color, strokeWidth: near ? 2.5 : 1.5, strokeDasharray: k.dash, opacity: focus && !near ? 0.2 : 1 } };
     });
 }
 
@@ -67,7 +67,7 @@ export function DiagramFigure() {
   const nodes = useMemo(() => toNodes(d, b.technologies, tier, null), [d, b, tier]), edges = useMemo(() => toEdges(d, null, null), [d]);
   const w = Math.max(...d.nodes.map((n) => n.x + NODE.width), ...d.layers.map((l) => l.x + l.width)), h = Math.max(...d.nodes.map((n) => n.y + NODE.height), ...d.layers.map((l) => l.y + l.height));
   return (
-    <div className="scroll-x my-4 border rounded-md bg-[#0d0d0d]" tabIndex={0} role="img" aria-label={`Architecture diagram: ${d.nodes.map((n) => `${n.label} for ${n.role.toLowerCase()}`).join(", ")}`}>
+    <div className="scroll-x my-4 border rounded-md bg-ground" tabIndex={0} role="img" aria-label={`Architecture diagram: ${d.nodes.map((n) => `${n.label} for ${n.role.toLowerCase()}`).join(", ")}`}>
       <div className="min-w-[42rem]" style={{ aspectRatio: `${w + 40} / ${h + 40}` }}>
         <ReactFlowProvider key={tier}><ReactFlow nodes={nodes} edges={edges} nodeTypes={nodeTypes} connectionMode={"loose" as never} fitView fitViewOptions={{ padding: "12px" }} minZoom={0.1} nodesDraggable={false} nodesConnectable={false} elementsSelectable={false} nodesFocusable={false} edgesFocusable={false} panOnDrag={false} zoomOnScroll={false} zoomOnPinch={false} zoomOnDoubleClick={false} preventScrolling={false} /></ReactFlowProvider>
       </div>
@@ -98,7 +98,7 @@ function Canvas() {
     const x = Math.min(...xs) - 30, y = Math.min(...ys) - 30;
     const w = Math.max(...d.nodes.map((n) => n.x + NODE.width), ...d.layers.map((l) => l.x + l.width)) - x + 30, h = Math.max(...d.nodes.map((n) => n.y + NODE.height), ...d.layers.map((l) => l.y + l.height)) - y + 30;
     try {
-      const url = await (kind === "png" ? toPng : toSvg)(el, { width: w, height: h, pixelRatio: 2, backgroundColor: "#0a0a0a", style: { width: `${w}px`, height: `${h}px`, transform: `translate(${-x}px, ${-y}px) scale(1)` } });
+      const url = await (kind === "png" ? toPng : toSvg)(el, { width: w, height: h, pixelRatio: 2, backgroundColor: "#f7f6f4", style: { width: `${w}px`, height: `${h}px`, transform: `translate(${-x}px, ${-y}px) scale(1)` } });
       download(`${fileName(b.requirements.name)}-${tier}-architecture.${kind}`, url);
     } catch { say("The picture could not be made. Try again, or use a screenshot.", true); }
   }
@@ -116,7 +116,7 @@ function Canvas() {
         </div>
       </div>
       <ChangeSummary />
-      <div ref={box} className="h-[72vh] min-h-[28rem] border rounded-lg bg-[#0d0d0d] overflow-hidden" role="region" aria-label="Architecture diagram">
+      <div ref={box} className="h-[72vh] min-h-[28rem] border rounded-lg bg-ground overflow-hidden" role="region" aria-label="Architecture diagram">
         <ReactFlow nodes={nodes} edges={edges} nodeTypes={nodeTypes} onNodesChange={onNodesChange} connectionMode={"loose" as never} minZoom={0.2} maxZoom={2} nodesDraggable={!readOnly} nodesConnectable={!readOnly} deleteKeyCode={null} zoomOnScroll={false} preventScrolling={false} proOptions={{ hideAttribution: false }}
           onNodeMouseEnter={(_, n) => n.type === "part" && setFocus(n.id)} onNodeMouseLeave={() => setFocus(null)}
           onSelectionChange={({ nodes: s }) => { if (s[0]?.type === "part") setFocus(s[0].id); }}
@@ -124,7 +124,7 @@ function Canvas() {
           onNodeDragStop={(_, n) => setEdits({ ...edits, positions: { ...edits.positions, [n.id]: { x: Math.round(n.position.x), y: Math.round(n.position.y) } } })}
           onEdgeClick={(_, e) => setEdgeId(e.id)} onPaneClick={() => { setEdgeId(null); setFocus(null); }}
           onConnect={(c) => { if (c.source === c.target) return; const id = `link-${crypto.randomUUID().slice(0, 8)}`; setEdits({ ...edits, edges: [...edits.edges, { id, from: c.source, to: c.target, label: "", kind: "request" }] }); setEdgeId(id); }}>
-          <Background gap={24} size={1.5} color="#262626" /><Controls showInteractive={false} />
+          <Background gap={24} size={1.5} color="#dedad2" /><Controls showInteractive={false} />
         </ReactFlow>
       </div>
       <div className="flex flex-wrap gap-x-7 gap-y-2 text-[.95rem]">{Object.values(KINDS).map((k) => <span key={k.text} className="flex items-center gap-2"><svg width="30" height="8" aria-hidden><line x1="0" y1="4" x2="30" y2="4" stroke={k.color} strokeWidth="2" strokeDasharray={k.dash} /></svg>{k.text}</span>)}<span className="flex items-center gap-2"><span aria-hidden className="w-7 h-4 border-2 border-dashed !border-soft rounded-sm" />Private: only your own services can reach it</span></div>

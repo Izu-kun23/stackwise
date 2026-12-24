@@ -13,9 +13,9 @@ const PARTS: [string, string[]][] = [
 export default function Page() {
   return (
     <div className="mx-auto w-full max-w-7xl px-4 sm:px-8 pt-16 sm:pt-20">
-      <h1 className="text-4xl sm:text-5xl !leading-[1.08] tracking-tight max-w-[20ch]">Technology advice that starts with your project</h1>
+      <h1 className="display max-w-[20ch]">Technology advice that starts with your project</h1>
       <p className="mt-5 text-xl text-soft max-w-[58ch]">Stackwise helps people choose what to build with, before they write any code or pay for anything.</p>
-      <div className="mt-14 border-t">{PARTS.map(([h, ps]) => <section key={h} className="border-b py-10 grid md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-x-12 gap-y-4"><h2 className="text-3xl">{h}</h2><div className="space-y-4 text-lg text-[#c9c9c9] max-w-[64ch]">{ps.map((p) => <p key={p}>{p}</p>)}</div></section>)}</div>
+      <div className="mt-14 rounded-xl bg-panel px-6 sm:px-12">{PARTS.map(([h, ps]) => <section key={h} className="border-b last:border-0 py-10 grid md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-x-12 gap-y-4"><h2 className="text-3xl">{h}</h2><div className="space-y-4 text-lg text-soft max-w-[64ch]">{ps.map((p) => <p key={p}>{p}</p>)}</div></section>)}</div>
       <p className="mt-10 flex flex-wrap gap-3"><Link href="/new" className="btn btn-main">Start a plan</Link><Link href="/docs/choosing" className="btn">Read how technologies are chosen</Link></p>
     </div>
   );

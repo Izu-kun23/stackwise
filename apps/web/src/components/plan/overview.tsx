@@ -2,7 +2,7 @@
 import { BUDGETS, EXPERIENCE, FEATURES, PLATFORMS, PROJECT_TYPES, REGIONS, SCALES, SKILLS, TIERS, type Tier } from "@stackwise/core";
 import { ArrowRight, Pencil } from "lucide-react";
 import { useState } from "react";
-import { Drawer, TechIcon, TIER_TEXT, tierStyle } from "../bits";
+import { Drawer, TechIcon, TIER_ABOUT, TIER_TEXT, tierStyle } from "../bits";
 import { useShared } from "../providers";
 import { RequirementsForm, formReady } from "../requirements-form";
 import { count } from "@/lib/format";
@@ -18,9 +18,9 @@ export function Overview({ go }: { go: (tab: "stacks" | "compare" | "costs", sta
   return (
     <div className="space-y-12">
       <section aria-labelledby="answer">
-        <h2 id="answer" className="text-2xl sm:text-3xl max-w-[30ch]">{b.comparison.verdict.tier === "free" ? "Start with the free stack" : "The paid stack makes more sense"}</h2>
-        <p className="mt-3 text-lg max-w-[62ch]">{b.comparison.verdict.text.replace(/^(Start with the free stack|The paid stack makes more sense here)[^.]*?[.,]\s*/, "").replace(/\$[\d,.]*\d/g, (m) => fmt(Number(m.replace(/[$,]/g, "")), true)).replace(/^./, (x) => x.toUpperCase())}</p>
-        <div className="mt-6 grid md:grid-cols-2 gap-5">
+        <h2 id="answer" className="text-2xl sm:text-3xl max-w-[30ch]">{b.comparison.verdict.title}</h2>
+        <p className="mt-3 text-lg max-w-[62ch]">{b.comparison.verdict.text.replace(/\$[\d,.]*\d/g, (m) => fmt(Number(m.replace(/[$,]/g, "")), true))}</p>
+        <div className="mt-6 grid lg:grid-cols-3 gap-5">
           {TIERS.map((t) => {
             const s = b.stacks[t], st = tierStyle(t);
             const unique = [...new Set(s.picks.map((p) => p.techId))].map((id) => b.technologies[id]!);
@@ -29,6 +29,7 @@ export function Overview({ go }: { go: (tab: "stacks" | "compare" | "costs", sta
                 <div className="border-b px-5 py-3 min-h-13 flex items-center justify-between gap-3"><h3 className="text-lg flex items-center gap-2.5"><span aria-hidden className={`dot ${st.bg}`} />{TIER_TEXT[t]}</h3>{b.comparison.verdict.tier === t && <span className="pill">Suggested</span>}</div>
                 <div className="p-5 flex-1 flex flex-col gap-5">
                   <p><span className="num text-4xl">{fmt(s.costs[stage]!.total)}</span> <span className="text-soft">a month with {count(s.costs[stage]!.mau)} users</span></p>
+                  <p className="text-soft -mt-2">{TIER_ABOUT[t]}{t === "free" && !!s.freeUntil && s.costs[stage]!.total === 0 && ` Costs nothing up to about ${count(s.freeUntil)} users.`}</p>
                   <ul className="flex flex-wrap gap-x-5 gap-y-2.5">{unique.map((x) => <li key={x.id} className="flex items-center gap-2"><TechIcon tech={x} size={18} />{x.name}</li>)}</ul>
                   <button className="btn mt-auto self-start" onClick={() => go("stacks", t)}>See why each was chosen<ArrowRight size={17} aria-hidden /></button>
                 </div>
@@ -41,7 +42,7 @@ export function Overview({ go }: { go: (tab: "stacks" | "compare" | "costs", sta
       <section aria-labelledby="level" className="grid lg:grid-cols-[1fr_1.4fr] gap-8 lg:gap-12">
         <div>
           <h2 id="level" className="text-2xl">{c.label}</h2>
-          <div className="mt-4 flex gap-1.5" role="img" aria-label={`Level ${c.level} of 4`}>{[1, 2, 3, 4].map((n) => <span key={n} className={`h-3 flex-1 rounded-sm ${n <= c.level ? "bg-violet" : "bg-edge"}`} />)}</div>
+          <div className="mt-4 flex gap-1.5" role="img" aria-label={`Level ${c.level} of 4`}>{[1, 2, 3, 4].map((n) => <span key={n} className={`h-3 flex-1 rounded-sm ${n <= c.level ? "bg-teal" : "bg-edge"}`} />)}</div>
           <p className="mt-2 text-soft">Level {c.level} of 4</p>
           <p className="mt-4 max-w-[50ch]">{c.guidance}</p>
         </div>
@@ -49,7 +50,7 @@ export function Overview({ go }: { go: (tab: "stacks" | "compare" | "costs", sta
           <table className="w-full min-w-[26rem]"><caption className="sr-only">What makes the project simple or complex</caption>
             <tbody>{c.factors.map((f) => (
               <tr key={f.key} className="border-b last:border-0"><th scope="row" className="text-left font-semibold px-4 py-2.5 align-top">{f.label}</th><td className="px-2 py-2.5 align-top text-soft">{f.reason}</td>
-                <td className="px-4 py-2.5 align-top"><span className="flex gap-1 pt-2" role="img" aria-label={`${f.score} of 3`}>{[1, 2, 3].map((n) => <span key={n} className={`size-2.5 rounded-full ${n <= f.score ? "bg-violet" : "bg-edge"}`} />)}</span></td></tr>
+                <td className="px-4 py-2.5 align-top"><span className="flex gap-1 pt-2" role="img" aria-label={`${f.score} of 3`}>{[1, 2, 3].map((n) => <span key={n} className={`size-2.5 rounded-full ${n <= f.score ? "bg-teal" : "bg-edge"}`} />)}</span></td></tr>
             ))}</tbody></table>
         </div>
       </section>

@@ -4,7 +4,7 @@ export interface DocPage { slug: string; title: string; intro: string; body: str
 export const DOCS: { group: string; pages: DocPage[] }[] = [
   { group: "Start here", pages: [
     { slug: "", title: "Introduction", intro: "Stackwise turns a plain description of a software idea into a plan you can build from.", body: `
-You describe what you want to build. Stackwise works out what it needs, then recommends two stacks of technologies: the cheapest one that fits, and one worth paying for.
+You describe what you want to build. Stackwise works out what it needs, then recommends tools at three levels: free first, then affordable, then paid.
 
 ## What a plan contains
 
@@ -12,7 +12,7 @@ You describe what you want to build. Stackwise works out what it needs, then rec
 | --- | --- |
 | Overview | Which stack to start with, and how complex the project is |
 | Stacks | Every technology, why it was chosen, its weak point and other trusted options |
-| Free or paid | The two stacks compared on cost, limits, performance and more |
+| Compare levels | The three stacks compared on cost, limits, performance and more |
 | Architecture | A diagram of how the parts connect, which you can edit |
 | Costs | The monthly bill at different numbers of users |
 | Roadmap | What to build first, and what comes after |
@@ -28,7 +28,7 @@ No. You can make a plan, change it and download its documents without one. An ac
 - [Learn how to describe an idea well](/docs/describe)
 - [See how technologies are chosen](/docs/choosing)
 ` },
-    { slug: "first-plan", title: "Your first plan", intro: "From an idea to two stacks in four steps.", body: `
+    { slug: "first-plan", title: "Your first plan", intro: "From an idea to a full plan in four steps.", body: `
 ## 1. Describe the idea
 
 Open [New plan](/new) and write what you want to build in ordinary words. If you are not sure what to write, pick one of the examples and edit it.
@@ -75,41 +75,48 @@ Without AI turned on, descriptions are read by built-in rules. They handle ordin
 ` },
   ] },
   { group: "Understand your plan", pages: [
-    { slug: "two-stacks", title: "Free and paid stacks", intro: "Two different answers to the same project, so you can choose what to pay for.", body: `
-## The free stack
+    { slug: "levels", title: "Free, affordable and paid", intro: "Three levels for the same project, so you can start for nothing and see what paying more would get you.", body: `
+## Free
 
-The cheapest set of trusted technologies that fits the project. It uses free plans where they are large enough. It may still have a small bill, because some projects outgrow a free plan at the size you expect.
+This comes first. It uses free software and free plans that are large enough for the number of people you expect. The Overview says how many users it can serve before there is a bill.
 
-## The paid stack
+Some parts can never be free. Phone networks charge for every text message, for example, and health or financial records should not sit on a free plan with no backups. When a part has a cost, the plan says why.
 
-A different set, chosen for room to grow and less work for you. Where both stacks would use the same tool, the paid stack takes the next trusted option instead, so you have something real to compare.
+## Affordable
+
+This pays only for the parts that keep your product online and hold its data: the database, the backend and the hosting. Everything else stays on a free plan while that plan is large enough.
+
+It keeps the main tools from the free stack, so you can move up without rebuilding.
+
+## Paid
+
+This uses a paid plan wherever one exists, for higher limits, support and less upkeep. It may use a different tool, but only one that suits your project about as well.
 
 ## When a part stays the same
 
-Sometimes there is no good second choice. The same tool is kept in both when the next option:
-
-- suits the project far less
-- costs far more
-- needs a language you do not know
-- adds a second backend platform beside the first
-
-The plan says why whenever this happens.
+The same tool is kept at every level when nothing else fits as well. A weaker tool is never suggested only to be different. The plan says why.
 
 ## Which one to start with
 
-The Overview gives a suggestion. You can also mix them: start with the free stack and move one part at a time when you reach its limit.
+Start with free unless the Overview says otherwise. It suggests paying from the first day when:
+
+- you keep health or financial records
+- you expect more people than free plans are made for
+- you said there is money to spend
+
+You can also mix them. Start with the free stack and move one part at a time when you reach its limit.
 ` },
     { slug: "choosing", title: "How technologies are chosen", intro: "Every option is scored for your project. Popularity is not one of the scores.", body: `
 ## What is scored
 
-| Question | Free stack | Paid stack |
-| --- | --- | --- |
-| Does it do what the project needs? | 40 | 40 |
-| What does it cost at your size? | 22 | 6 |
-| Is it easy to learn and run? | 14 | 14 |
-| Does it use what you know? | 12 | 11 |
-| Is it mature and well documented? | 7 | 11 |
-| Does it perform and leave room to grow? | 5 | 18 |
+| Question | Free | Affordable | Paid |
+| --- | --- | --- | --- |
+| Does it do what the project needs? | 40 | 40 | 40 |
+| What does it cost at your size? | 22 | 16 | 6 |
+| Is it easy to learn and run? | 14 | 14 | 14 |
+| Does it use what you know? | 12 | 12 | 11 |
+| Is it mature and well documented? | 7 | 9 | 11 |
+| Does it perform and leave room to grow? | 5 | 9 | 18 |
 
 The points add up to 100. Open **Details and swaps** on any part to see its scores.
 

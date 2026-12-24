@@ -11,7 +11,7 @@ const find = async (id: string) => { const all = await getTechnologies(); return
 export async function generateMetadata({ params }: Props): Promise<Metadata> { const { t } = await find((await params).id); return { title: t?.name ?? "Not found", description: t?.description }; }
 
 const usd = (n: number) => `$${n.toLocaleString("en-GB")}`;
-const bar = (n: number) => <span className="flex gap-1" role="img" aria-label={`${n} of 5`}>{[1, 2, 3, 4, 5].map((i) => <span key={i} className={`h-2.5 w-5 rounded-sm ${i <= n ? "bg-violet" : "bg-edge"}`} />)}</span>;
+const bar = (n: number) => <span className="flex gap-1" role="img" aria-label={`${n} of 5`}>{[1, 2, 3, 4, 5].map((i) => <span key={i} className={`h-2.5 w-5 rounded-sm ${i <= n ? "bg-teal" : "bg-edge"}`} />)}</span>;
 
 export default async function Page({ params }: Props) {
   const { all, t } = await find((await params).id);
@@ -19,7 +19,7 @@ export default async function Page({ params }: Props) {
   const by = new Map(all.map((x) => [x.id, x]));
   const rivals = all.filter((x) => x.id !== t.id && x.slots.some((s) => t.slots.includes(s)) && x.category === t.category);
   return (
-    <div className="mx-auto max-w-5xl px-4 sm:px-8 pt-8">
+    <div className="mx-auto w-full max-w-5xl px-4 sm:px-8 pt-8">
       <Link href="/technologies" className="link text-soft">Technologies</Link>
       <h1 className="mt-2 text-3xl sm:text-4xl flex items-center gap-4"><TechIcon tech={t} size={40} />{t.name}</h1>
       <p className="mt-4 text-lg max-w-[62ch]">{t.description}</p>

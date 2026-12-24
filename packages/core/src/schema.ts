@@ -17,6 +17,8 @@ export const PROJECT_TYPES = {
   chat: "Messaging application",
   saas: "SaaS platform",
   ai: "AI application",
+  listings: "Listings or directory site",
+  api: "API for developers",
   health: "Healthcare application",
   fintech: "Financial platform",
 } as const;
@@ -320,8 +322,11 @@ export type Catalog = Technology[];
 
 /* ---------- Blueprint: what the platform produces ---------- */
 
-export type Tier = "free" | "paid";
-export const TIERS: Tier[] = ["free", "paid"];
+/** The three levels, in the order they are recommended. */
+export type Tier = "free" | "affordable" | "paid";
+export const TIERS = ["free", "affordable", "paid"] as const satisfies readonly Tier[];
+export const TIER_NAMES: Record<Tier, string> = { free: "Free", affordable: "Affordable", paid: "Paid" };
+export const byTier = <T>(f: (t: Tier) => T): Record<Tier, T> => ({ free: f("free"), affordable: f("affordable"), paid: f("paid") });
 
 export const zOverrides = z.partialRecord(zSlot, z.string().nullable());
 /** Slot to technology id the user chose, or null when they removed the component. */
@@ -334,7 +339,7 @@ export interface Need { tag: string; weight: number; because: string }
 export interface Component { slot: Slot; because: string; optional: boolean }
 
 export type ScorePart = "fit" | "cost" | "simplicity" | "skills" | "ecosystem" | "scale";
-export interface Alternative { techId: string; score: number; monthly: number; betterWhen: string; blocked: string | null; trusted: boolean; /** What else has to change if this is used. */ alsoChanges: string | null }
+export interface Alternative { techId: string; score: number; monthly: number; betterWhen: string; blocked: string | null; /** Why it is a poor match here, so it is never put forward. It can still be chosen. */ unsuited?: string | null; trusted: boolean; /** What else has to change if this is used. */ alsoChanges: string | null }
 export interface Pick {
   slot: Slot;
   techId: string;
@@ -347,7 +352,9 @@ export interface Pick {
   explanation: string;
   reasons: string[];
   tradeoffs: string[];
-  /** On the paid stack only: why this part is the same as in the free one. */
+  /** On the free level only: why this part still costs something. */
+  notFree?: string | null;
+  /** On the affordable and paid levels: why this part is the same as in the free one. */
   sameBecause: string | null;
   alternatives: Alternative[];
 }
@@ -394,6 +401,8 @@ export interface RoadmapPhase { title: string; goal: string; days: [number, numb
 
 export interface StackResult {
   tier: Tier;
+  /** The most monthly users this stack serves with no bill at all, or 0. */
+  freeUntil?: number;
   picks: Pick[];
   compatibility: CompatCheck[];
   costs: ScenarioCost[];
@@ -403,8 +412,8 @@ export interface StackResult {
   roadmap: RoadmapPhase[];
 }
 
-export interface ComparisonRow { key: string; label: string; free: string; paid: string; edge: Tier | "even"; note: string }
-export interface SlotComparison { slot: Slot; free: string | null; paid: string | null; gain: string; sacrifice: string }
+export interface ComparisonRow { key: string; label: string; values: Record<Tier, string>; /** The levels that do best on this point. Empty when they are equal. */ best: Tier[]; note: string }
+export interface SlotComparison { slot: Slot; techs: Record<Tier, string | null>; /** What moving up from the level before gets you. */ gain: { affordable: string; paid: string } }
 
 export interface Blueprint {
   engineVersion: string;
@@ -414,14 +423,14 @@ export interface Blueprint {
   complexity: Complexity;
   needs: Need[];
   stacks: Record<Tier, StackResult>;
-  comparison: { rows: ComparisonRow[]; slots: SlotComparison[]; verdict: { tier: Tier; text: string } };
+  comparison: { rows: ComparisonRow[]; slots: SlotComparison[]; verdict: { tier: Tier; title: string; text: string } };
   technologies: Record<string, Technology>;
 }
 
 export const zBlueprintInput = z.object({
   description: z.string().max(6000).default(""),
   analysis: zAnalysis,
-  overrides: z.object({ free: zOverrides.default({}), paid: zOverrides.default({}) }).default({ free: {}, paid: {} }),
-  edits: z.object({ free: zDiagramEdits, paid: zDiagramEdits }).default({ free: emptyEdits(), paid: emptyEdits() }),
+  overrides: z.object({ free: zOverrides.default({}), affordable: zOverrides.default({}), paid: zOverrides.default({}) }).default({ free: {}, affordable: {}, paid: {} }),
+  edits: z.object({ free: zDiagramEdits.default(emptyEdits), affordable: zDiagramEdits.default(emptyEdits), paid: zDiagramEdits.default(emptyEdits) }).default(() => byTier(emptyEdits)),
 });
 export type BlueprintInput = z.infer<typeof zBlueprintInput>;

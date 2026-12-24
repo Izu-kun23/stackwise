@@ -1,5 +1,5 @@
 "use client";
-import { PROJECT_TYPES, SCENARIOS, SLOTS, SLOT_ORDER, totalDays, type Blueprint, type Tier } from "@stackwise/core";
+import { PROJECT_TYPES, SCENARIOS, SLOTS, SLOT_ORDER, TIERS, totalDays, type Blueprint, type Tier } from "@stackwise/core";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -14,7 +14,7 @@ const mean = (b: Blueprint, t: Tier, k: "lockIn" | "maintenance" | "performance"
 export function CompareProjects() {
   const router = useRouter(), params = useSearchParams(), gate = useSignInGate(), { fmt } = useShared();
   const [all, setAll] = useState<ProjectCard[] | null>(null), [cache, setCache] = useState<Record<string, Project>>({}), [error, setError] = useState("");
-  const cols = (params.get("ids") ?? "").split(",").filter(Boolean).slice(0, 4).map((x) => { const [id, t] = x.split(":"); return { id: id!, tier: (t === "free" || t === "paid" ? t : null) as Tier | null }; });
+  const cols = (params.get("ids") ?? "").split(",").filter(Boolean).slice(0, 4).map((x) => { const [id, t] = x.split(":"); return { id: id!, tier: TIERS.find((x) => x === t) ?? null }; });
   const set = (l: { id: string; tier: Tier | null }[]) => router.replace(`/compare?ids=${l.map((c) => (c.tier ? `${c.id}:${c.tier}` : c.id)).join(",")}`, { scroll: false });
   useEffect(() => { call<ProjectCard[]>("GET", "/projects").then(setAll).catch((e) => { if (!gate(e)) setError(messageOf(e)); }); }, []); // eslint-disable-line
   const key = cols.map((c) => c.id).join();
@@ -27,11 +27,11 @@ export function CompareProjects() {
   const row = (name: string, v: number[], text: (n: number) => string, low = true) => { const i = best(v, low); return <tr key={name} className="border-t"><th scope="row" className="text-left font-semibold p-4">{name}</th>{v.map((n, j) => <td key={j} className={`p-4 ${i === j ? "bg-mark-wash text-mark font-semibold" : ""}`}>{text(n)}{i === j && <span className="sr-only"> (best)</span>}</td>)}</tr>; };
   const word = (low: string, mid: string, high: string) => (n: number) => (n < 2 ? low : n < 3 ? mid : high);
   return (
-    <Page title="Compare projects" intro="Put up to four saved plans side by side. Add the same project twice to set its free and paid stacks against each other." actions={<CurrencyPicker />}>
-      {cols.length < 4 && <div className="mb-6 max-w-md"><label className="label" htmlFor="add">Add a project</label><select id="add" className="field" value="" onChange={(e) => { const id = e.target.value, had = cols.find((c) => c.id === id); set([...cols, { id, tier: had ? ((had.tier ?? cache[id]?.blueprint.comparison.verdict.tier) === "free" ? "paid" : "free") : null }]); }}><option value="" disabled>{all.length ? "Choose…" : "You have no saved projects yet"}</option>{all.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></div>}
+    <Page title="Compare projects" intro="Put up to four saved plans side by side. Add the same project twice to set its levels against each other." actions={<CurrencyPicker />}>
+      {cols.length < 4 && <div className="mb-6 max-w-md"><label className="label" htmlFor="add">Add a project</label><select id="add" className="field" value="" onChange={(e) => { const id = e.target.value, had = cols.find((c) => c.id === id); set([...cols, { id, tier: had ? (TIERS.find((t) => !cols.some((c) => c.id === id && (c.tier ?? cache[id]?.blueprint.comparison.verdict.tier) === t)) ?? "free") : null }]); }}><option value="" disabled>{all.length ? "Choose…" : "You have no saved projects yet"}</option>{all.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></div>}
       {ready.length > 0 && <div className="panel scroll-x" tabIndex={0} role="region" aria-label="Compared projects"><table className="w-full" style={{ minWidth: `${12 + ready.length * 14}rem` }}>
         <thead><tr className="text-left align-top"><th className="p-4 w-48"><span className="sr-only">Point</span></th>{ready.map((c, i) => <th key={i} className="p-4 font-normal"><Link className="font-display font-semibold text-lg hover:underline" href={`/projects/${c.id}`}>{c.b.requirements.name}</Link><p className="text-soft">{PROJECT_TYPES[c.b.requirements.projectType]}, level {c.b.complexity.level}</p>
-          <div className="mt-3 flex flex-wrap gap-2"><select aria-label={`Stack for ${c.b.requirements.name}`} className={`field !w-auto !min-h-9 !py-1 font-semibold ${tierStyle(c.tier).wash} ${tierStyle(c.tier).text}`} value={c.tier} onChange={(e) => set(cols.map((x, j) => (j === i ? { ...x, tier: e.target.value as Tier } : x)))}><option value="free">{TIER_TEXT.free}</option><option value="paid">{TIER_TEXT.paid}</option></select><button className="btn btn-small" onClick={() => set(cols.filter((_, j) => j !== i))} aria-label={`Take ${c.b.requirements.name} out`}>Take out</button></div></th>)}</tr></thead>
+          <div className="mt-3 flex flex-wrap gap-2"><select aria-label={`Stack for ${c.b.requirements.name}`} className={`field !w-auto !min-h-9 !py-1 font-semibold ${tierStyle(c.tier).wash} ${tierStyle(c.tier).text}`} value={c.tier} onChange={(e) => set(cols.map((x, j) => (j === i ? { ...x, tier: e.target.value as Tier } : x)))}>{TIERS.map((t) => <option key={t} value={t}>{TIER_TEXT[t]}</option>)}</select><button className="btn btn-small" onClick={() => set(cols.filter((_, j) => j !== i))} aria-label={`Take ${c.b.requirements.name} out`}>Take out</button></div></th>)}</tr></thead>
         <tbody>
           {SCENARIOS.map((s, i) => row(`Monthly at ${s.mau.toLocaleString("en-GB")} users`, ready.map((c) => c.b.stacks[c.tier].costs[i]!.total), (n) => fmt(n)))}
           {row("Days to build, at most", ready.map((c) => totalDays(c.b.stacks[c.tier].roadmap)[1]), (n) => String(n))}

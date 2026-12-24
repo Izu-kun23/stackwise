@@ -1,64 +1,83 @@
-import { SLOTS, SLOT_ORDER, type Blueprint, type ComparisonRow, type Requirements, type SetupCost, type SlotComparison, type ScenarioCost, type Technology, type Tier } from "../schema";
-import { SCENARIO_FOR_SCALE } from "../pricing/costs";
-import type { Selection } from "./engine";
+import { byTier, SLOTS, SLOT_ORDER, TIERS, type Blueprint, type ComparisonRow, type Requirements, type SetupCost, type SlotComparison, type ScenarioCost, type StackResult, type Technology, type Tier } from "../schema";
+import { isStrict, SCENARIO_FOR_SCALE } from "../pricing/costs";
 
 const usd = (n: number) => (n === 0 ? "$0" : n < 10 ? `$${n.toFixed(2).replace(/\.00$/, "")}` : `$${Math.round(n).toLocaleString("en-GB")}`);
 const avg = (ts: Technology[], k: keyof Technology["ratings"]) => ts.reduce((s, t) => s + t.ratings[k], 0) / (ts.length || 1);
 const words = { learning: ["Easy to learn", "Moderate to learn", "Hard to learn"], maintenance: ["Little upkeep", "Some upkeep", "Regular upkeep"], lockIn: ["Easy to leave", "Some effort to leave", "Hard to leave"], up: ["Modest", "Good", "Very good"] };
 const low = (v: number, w: string[]) => w[v < 1.9 ? 0 : v < 2.8 ? 1 : 2]!;
 const high = (v: number) => words.up[v < 3.6 ? 0 : v < 4.3 ? 1 : 2]!;
+const lower = (s: string) => (/^[A-Z][a-z]/.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s);
+const NAMES: Record<Tier, string> = { free: "free", affordable: "affordable", paid: "paid" };
 
-type Side = { sel: Selection; costs: ScenarioCost[]; setup: SetupCost[] };
+export function compareStacks(r: Requirements, stacks: Record<Tier, StackResult>, technologies: Record<string, Technology>): Blueprint["comparison"] {
+  const tech = (id: string) => technologies[id]!;
+  const core = byTier((t) => stacks[t].picks.filter((p) => ["web", "mobile", "desktop", "backend", "database", "auth", "storage", "hosting", "server"].includes(p.slot)).map((p) => tech(p.techId)));
+  const at = (t: Tier, k: ScenarioCost["key"]) => stacks[t].costs.find((c) => c.key === k)!;
+  const line = (t: Tier, id: string, k: ScenarioCost["key"]) => at(t, k).lines.find((l) => l.techId === id);
+  const now = SCENARIO_FOR_SCALE[r.scale];
 
-export function compareStacks(r: Requirements, free: Side, paid: Side): Blueprint["comparison"] {
-  const F = free.sel.techs.filter((t) => t.category !== "vcs"), P = paid.sel.techs.filter((t) => t.category !== "vcs");
-  const core = (s: Selection) => s.picks.filter((p) => ["web", "mobile", "desktop", "backend", "database", "auth", "storage", "hosting", "server"].includes(p.slot)).map((p) => s.techs.find((t) => t.id === p.techId)!);
-  const fc = core(free.sel), pc = core(paid.sel);
-  const at = (s: Side, k: string) => s.costs.find((c) => c.key === k)!;
-  const edge = (f: number, p: number, better: "low" | "high", margin = 0.25): ComparisonRow["edge"] => (Math.abs(f - p) < margin ? "even" : (better === "low") === f < p ? "free" : "paid");
-  const setup = (s: Side) => s.setup.reduce((n, x) => n + x.amount, 0);
-  const limits = F.filter((t) => t.pricingClass === "free-tier");
-  const usage = (s: Side) => at(s, "growing").lines.filter((l) => l.usage > 0).map((l) => s.sel.techs.find((t) => t.id === l.techId)!.name);
+  /** Marks the levels that share the best figure. When the words are all the same, nobody wins. */
+  const row = (key: string, label: string, n: (t: Tier) => number, text: (t: Tier) => string, better: "low" | "high", note: string, margin = 0.25): ComparisonRow => {
+    const values = byTier(text), top = Math[better === "low" ? "min" : "max"](...TIERS.map(n));
+    // Levels this close are equal, so they are described the same way.
+    if (margin < 0.5 && Math.max(...TIERS.map(n)) - Math.min(...TIERS.map(n)) < margin) for (const t of TIERS) values[t] = text("free");
+    const best = new Set(TIERS.map((t) => values[t])).size === 1 ? [] : TIERS.filter((t) => Math.abs(n(t) - top) < Math.max(margin, margin >= 1 ? top * 0.05 : 0) || values[t] === values[TIERS.find((x) => n(x) === top)!]);
+    return { key, label, values, best: best.length === TIERS.length ? [] : best, note };
+  };
+  const mean = (k: keyof Technology["ratings"]) => (t: Tier) => avg(core[t], k);
+  const setup = (t: Tier) => stacks[t].setup.reduce((n, x: SetupCost) => n + x.amount, 0);
+  const onFree = (t: Tier) => at(t, now).lines.filter((l) => l.total === 0 && tech(l.techId).pricingClass === "free-tier" && tech(l.techId).category !== "vcs").map((l) => tech(l.techId).name);
+  const usage = (t: Tier) => at(t, "growing").lines.filter((l) => l.usage > 0 && tech(l.techId).category !== "vcs").map((l) => tech(l.techId).name);
+  const sum = (t: Tier) => mean("scalability")(t) + mean("maturity")(t);
+
   const rows: ComparisonRow[] = [
-    { key: "setup", label: "Initial setup cost", free: usd(setup(free)), paid: usd(setup(paid)), edge: edge(setup(free), setup(paid), "low", 1), note: "Domain and app store fees. Your own time is estimated separately." },
-    { key: "monthly", label: "Monthly cost at 1,000 users", free: usd(at(free, "small").total), paid: usd(at(paid, "small").total), edge: edge(at(free, "small").total, at(paid, "small").total, "low", 1), note: "The paid stack starts on paid plans from the first day." },
-    { key: "limits", label: "Free-tier limits", free: limits.length ? `${limits.length} services with a free allowance` : "No allowances to watch", paid: "Mostly paid plans with room to grow", edge: "paid", note: limits.slice(0, 2).map((t) => `${t.name}: ${t.freeTier}`).join(". ") + (limits.length ? "." : "") },
-    { key: "usage", label: "Usage-based charges at 20,000 users", free: usage(free).join(", ") || "None", paid: usage(paid).join(", ") || "None", edge: edge(usage(free).length, usage(paid).length, "low", 1), note: "These bills move with traffic, so set a spending limit where the provider offers one." },
-    { key: "growth", label: "Monthly cost at 200,000 users", free: usd(at(free, "large").total), paid: usd(at(paid, "large").total), edge: edge(at(free, "large").total, at(paid, "large").total, "low", 10), note: "At this size the free stack is no longer free; this is what it grows into." },
-    { key: "performance", label: "Performance", free: high(avg(fc, "performance")), paid: high(avg(pc, "performance")), edge: edge(avg(fc, "performance"), avg(pc, "performance"), "high"), note: "Free instances may sleep or share a processor, which shows up as slow first requests." },
-    { key: "dx", label: "Developer experience", free: high(avg(fc, "dx")), paid: high(avg(pc, "dx")), edge: edge(avg(fc, "dx"), avg(pc, "dx"), "high"), note: `${low(avg(fc, "learning"), words.learning)} on the free side; ${low(avg(pc, "learning"), words.learning).toLowerCase()} on the paid side.` },
-    { key: "lockin", label: "Vendor lock-in", free: low(avg(fc, "lockIn"), words.lockIn), paid: low(avg(pc, "lockIn"), words.lockIn), edge: edge(avg(fc, "lockIn"), avg(pc, "lockIn"), "low"), note: "How much would have to be rewritten to move to another provider." },
-    { key: "maintenance", label: "Maintenance", free: low(avg(fc, "maintenance"), words.maintenance), paid: low(avg(pc, "maintenance"), words.maintenance), edge: edge(avg(fc, "maintenance"), avg(pc, "maintenance"), "low"), note: "Updates, backups and watching for problems." },
-    { key: "longterm", label: "Long-term suitability", free: high((avg(fc, "scalability") + avg(fc, "maturity")) / 2), paid: high((avg(pc, "scalability") + avg(pc, "maturity")) / 2), edge: edge(avg(fc, "scalability") + avg(fc, "maturity"), avg(pc, "scalability") + avg(pc, "maturity"), "high", 0.4), note: "Room to grow and how established each part is." },
+    row("monthly", "Monthly cost at 1,000 users", (t) => at(t, "small").total, (t) => usd(at(t, "small").total), "low", "The affordable level pays only for the parts that keep the product online. The paid level uses paid plans wherever they exist.", 1),
+    row("mid", "Monthly cost at 20,000 users", (t) => at(t, "growing").total, (t) => usd(at(t, "growing").total), "low", "At this size many free plans are too small, so the free level has a bill too.", 1),
+    row("growth", "Monthly cost at 200,000 users", (t) => at(t, "large").total, (t) => usd(at(t, "large").total), "low", "What each choice grows into. No level is free here.", 10),
+    row("setup", "Initial setup cost", setup, (t) => usd(setup(t)), "low", "Domain and app store fees. Your own time is estimated separately.", 1),
+    row("limits", "Free plans with limits to watch", (t) => onFree(t).length, (t) => onFree(t).join(", ") || "None", "low", "When a free plan runs out, the service stops or asks for payment.", 0.5),
+    row("usage", "Charged by use at 20,000 users", (t) => usage(t).length, (t) => usage(t).join(", ") || "None", "low", "These bills move with traffic, so set a spending limit where the provider offers one.", 0.5),
+    row("performance", "Performance", mean("performance"), (t) => high(mean("performance")(t)), "high", "Free instances may sleep or share a processor, which shows up as slow first requests."),
+    row("dx", "Developer experience", mean("dx"), (t) => high(mean("dx")(t)), "high", new Set(TIERS.map((t) => low(mean("learning")(t), words.learning))).size === 1 ? `${low(mean("learning")("free"), words.learning)} at every level.` : TIERS.map((t) => `${low(mean("learning")(t), words.learning)} at the ${NAMES[t]} level`).join(". ") + "."),
+    row("lockin", "Vendor lock-in", mean("lockIn"), (t) => low(mean("lockIn")(t), words.lockIn), "low", "How much would have to be rewritten to move to another provider."),
+    row("maintenance", "Maintenance", mean("maintenance"), (t) => low(mean("maintenance")(t), words.maintenance), "low", "Updates, backups and watching for problems."),
+    row("longterm", "Long-term suitability", sum, (t) => high(sum(t) / 2), "high", "Room to grow and how established each part is.", 0.4),
   ];
 
-  const slots: SlotComparison[] = SLOT_ORDER.flatMap((slot) => {
-    const f = free.sel.picks.find((p) => p.slot === slot), p = paid.sel.picks.find((x) => x.slot === slot);
-    if (!f && !p) return [];
-    const ft = f && free.sel.techs.find((t) => t.id === f.techId)!, pt = p && paid.sel.techs.find((t) => t.id === p.techId)!;
-    if (ft && pt && ft.id === pt.id) {
-      const plan = at(paid, "small").lines.find((l) => l.techId === pt.id)!;
-      const upgraded = plan.plan !== at(free, "small").lines.find((l) => l.techId === ft.id)!.plan;
-      return [{ slot, free: ft.id, paid: pt.id, gain: upgraded ? `Same tool on its ${plan.plan} plan, with higher limits and support.${p.sameBecause ? ` ${p.sameBecause}.` : ""}` : p.sameBecause ? `Same tool in both. ${p.sameBecause}.` : "Same tool in both. Paying would not improve this part.", sacrifice: upgraded ? `Free allowance: ${ft.freeTier}.` : "Nothing." }];
+  const pick = (t: Tier, slot: string) => stacks[t].picks.find((p) => p.slot === slot);
+  /** What moving up one level gets you in one part. */
+  const step = (from: Tier, to: Tier, slot: SlotComparison["slot"]): string => {
+    const a = pick(from, slot), b = pick(to, slot);
+    if (!a && !b) return "Not needed.";
+    if (!b) return `The ${NAMES[to]} stack covers this another way.`;
+    const x = tech(b.techId), l = line(to, x.id, now);
+    if (!a) return `${x.name} is needed because this stack is built from separate parts.`;
+    if (a.techId === b.techId) {
+      const was = line(from, x.id, now);
+      if (l && was && l.plan !== was.plan && l.total > was.total) return b.bundledWith ? `Covered by the ${l.plan} plan of ${x.name}.` : `The ${l.plan} plan, at ${usd(l.total)} a month, with higher limits.`;
+      return "No change.";
     }
-    if (!ft || !pt) {
-      const only = (ft ?? pt)!;
-      return [{ slot, free: ft?.id ?? null, paid: pt?.id ?? null, gain: pt ? `${pt.name} is only needed here because the paid stack is built from separate parts.` : `${only.name} is only needed in the free stack.`, sacrifice: ft ? "The paid stack covers this another way." : `The free stack covers ${SLOTS[slot].toLowerCase()} inside another product.` }];
-    }
-    const line = at(paid, "small").lines.find((l) => l.techId === pt.id);
-    const noBill = !!line && line.base + line.usage === 0 && !pt.cost.transactionFee && p.bundledWith === null;
-    return [{ slot, free: ft.id, paid: pt.id, gain: `${noBill ? "Another choice, not a paid upgrade: it has no bill of its own at a small size. " : ""}${pt.advantages[0]}. ${pt.advantages[1] ?? ""}`.trim() + ".", sacrifice: `With ${ft.name}: ${lower(ft.limitations[0]!)}. ${ft.limitations[1] ?? ""}`.trim() + "." }];
-  });
+    if (b.bundledWith) return `It is part of ${x.name}, so there is one account and one bill fewer.`;
+    const bill = l && l.total > 0 && !b.bundledWith ? `${usd(l.total)} a month. ` : "";
+    return `${bill}${x.advantages[0]}. ${x.advantages[1] ? `${x.advantages[1]}. ` : ""}Weak point: ${lower(x.limitations[0]!)}.`;
+  };
+  const slots: SlotComparison[] = SLOT_ORDER.filter((s) => TIERS.some((t) => pick(t, s))).map((slot) => ({
+    slot, techs: byTier((t) => pick(t, slot)?.techId ?? null), gain: { affordable: step("free", "affordable", slot), paid: step("affordable", "paid", slot) },
+  }));
 
-  const key = SCENARIO_FOR_SCALE[r.scale], fNow = at(free, key).total, pNow = at(paid, key).total;
-  const strict = r.compliance.includes("finance") || r.compliance.includes("health");
-  const tier: Tier = strict || r.budget === "flexible" || (r.budget === "moderate" && r.scale !== "prototype" && r.scale !== "small") || (r.scale === "large" && r.budget !== "zero" && fNow > pNow * 0.7) ? "paid" : "free";
-  const gap = pNow - fNow;
+  const cost = byTier((t) => at(t, now).total), users = at("free", now).mau.toLocaleString("en-GB");
+  const rich = r.budget === "flexible", some = r.budget === "moderate", big = r.scale === "large", growing = r.scale === "growing";
+  const until = stacks.free.freeUntil ?? 0;
+  const why: [Tier, string, string] =
+    r.budget === "zero" ? ["free", "Start with the free stack", "You said there is nothing to spend"]
+    : isStrict(r) ? (rich || some || big ? ["paid", "Go with the paid stack", "Regulated records need the access controls, history and support that come with paid plans"] : ["affordable", "Go with the affordable stack", "Regulated records need backups and a server that is always on"])
+    : rich ? ["paid", "Go with the paid stack", "Your budget allows room to grow and less upkeep from the start"]
+    : big ? (some ? ["paid", "Go with the paid stack", "At this size, higher limits and support are worth paying for"] : ["affordable", "Go with the affordable stack", "This many users is more than free plans are made for"])
+    : growing && (some || cost.free > 0) ? ["affordable", "Go with the affordable stack", "Your size is past what free plans are made for"]
+    : ["free", "Start with the free stack", "It does everything this project needs"];
+  const [tier, title, because] = why;
   const text = tier === "free"
-    ? `Start with the free stack. At your expected size it costs about ${usd(fNow)} a month${gap > 1 ? `, against ${usd(pNow)} for the paid one` : ""}. Move a part to the paid option when you reach its limit, not before.`
-    : `The paid stack makes more sense here, at about ${usd(pNow)} a month against ${usd(fNow)}. ${strict ? "Regulated data needs the access controls, records and support that come with paid plans." : "Your size and budget make the higher limits and lower upkeep worth paying for."}`;
-  // A side only wins on words when the words differ.
-  for (const x of rows) if (x.free === x.paid) x.edge = "even";
-  return { rows, slots, verdict: { tier, text } };
+    ? `${because}, and it costs ${cost.free === 0 ? "nothing" : `about ${usd(cost.free)} a month`} at ${users} users. ${cost.affordable > cost.free ? `Move to the affordable stack, at about ${usd(cost.affordable)} a month, ${until && cost.free === 0 ? "when people depend on it or a free limit is close" : "when people depend on it every day"}.` : "There is no need to pay for more at this size."}`
+    : `${because}. It costs about ${usd(cost[tier])} a month at ${users} users. ${tier === "paid" ? `The affordable stack is about ${usd(cost.affordable)}` : `The free stack ${cost.free === 0 ? "costs nothing" : `is about ${usd(cost.free)}`}`}, if you want to start lower.`;
+  return { rows, slots, verdict: { tier, title, text } };
 }
-const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);

@@ -8,9 +8,9 @@ import { auth } from "@/lib/auth";
 export function Mark({ size = 24 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 26 26" aria-hidden>
-      <rect x="1" y="17" width="24" height="7" rx="1.8" fill="#ededed" />
-      <rect x="1" y="9.5" width="17" height="6" rx="1.8" fill="var(--color-free)" />
-      <rect x="8" y="2" width="17" height="6" rx="1.8" fill="#8b4dff" />
+      <rect x="1" y="17" width="24" height="7" rx="1.8" fill="var(--color-ink)" />
+      <rect x="1" y="9.5" width="17" height="6" rx="1.8" fill="#01c3d4" />
+      <rect x="8" y="2" width="17" height="6" rx="1.8" fill="#4b3df0" />
     </svg>
   );
 }
@@ -29,7 +29,7 @@ export function Header() {
   const link = ([href, text]: [string, string]) => <Link key={href} href={href} aria-current={here(href)} className="nav-item">{text}</Link>;
   const leave = async () => { await auth.signOut(); setMine(false); setMenu(false); router.push("/"); router.refresh(); };
   return (
-    <header className="no-print sticky top-0 z-30 border-b bg-ground/90 backdrop-blur-md" onKeyDown={(e) => { if (e.key === "Escape") { setMenu(false); setMine(false); } }}>
+    <header className="no-print sticky top-0 z-30 border-b bg-ground/95 backdrop-blur-md" onKeyDown={(e) => { if (e.key === "Escape") { setMenu(false); setMine(false); } }}>
       <div className="mx-auto max-w-7xl h-16 px-4 sm:px-8 flex items-center gap-8">
         <Brand />
         <nav aria-label="Main" className="hidden lg:flex items-center gap-0.5">{PAGES.map(link)}</nav>
@@ -39,7 +39,7 @@ export function Header() {
             <Link href="/new" className="btn btn-main btn-small">New plan</Link>
             <div className="relative" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setMine(false); }}>
               <button className="nav-item" aria-expanded={mine} aria-controls="mine" onClick={() => setMine(!mine)}><span aria-hidden className="size-6 grid place-items-center rounded-full bg-brand text-white text-[.8rem]">{user.name.slice(0, 1).toUpperCase()}</span><span className="max-w-32 truncate">{user.name.split(" ")[0]}</span><ChevronDown size={15} aria-hidden /></button>
-              {mine && <div id="mine" className="absolute right-0 top-full mt-2 w-56 panel !bg-raised p-1.5 shadow-xl shadow-black/50">{own.map(link)}<button className="nav-item w-full" onClick={() => void leave()}>Sign out</button></div>}
+              {mine && <div id="mine" className="absolute right-0 top-full mt-2 w-56 panel p-1.5 shadow-xl shadow-ink/10">{own.map(link)}<button className="nav-item w-full" onClick={() => void leave()}>Sign out</button></div>}
             </div>
           </> : <>{link(["/login", "Sign in"])}<Link href="/signup" className="btn btn-main btn-small">Create account</Link></>}
         </div>

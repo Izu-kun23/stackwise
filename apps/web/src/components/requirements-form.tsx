@@ -12,7 +12,7 @@ export function Chips<T extends string>({ legend, options, value, onChange, hint
           const on = value.includes(k);
           return (
             <label key={k} onMouseEnter={() => onPoint?.(k)} onMouseLeave={() => onPoint?.(null)} title={quotes?.[k] ? `From your words: “${quotes[k]}”` : undefined}
-              className={`inline-flex items-center gap-2 min-h-10 px-3 rounded-md border cursor-pointer has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-violet ${on ? "bg-brand text-white border-[#8f55f7]" : "bg-panel border-edge hover:bg-sunk"}`}>
+              className={`inline-flex items-center gap-2 min-h-10 px-3 rounded-md border cursor-pointer has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-teal ${on ? "bg-brand text-white border-brand" : "bg-panel border-edge hover:bg-sunk"}`}>
               <input type="checkbox" className="sr-only" checked={on} onChange={() => onChange(on ? value.filter((x) => x !== k) : [...value, k])} onFocus={() => onPoint?.(k)} onBlur={() => onPoint?.(null)} />
               {options[k]}{on && quotes?.[k] && <span aria-hidden className="size-2 rounded-full bg-mark" />}
             </label>

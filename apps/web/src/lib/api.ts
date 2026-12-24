@@ -24,9 +24,9 @@ export type Role = "owner" | "editor" | "viewer";
 export interface Meta { engineVersion: string; ai: { name: string; model: string } | null; email: boolean }
 export interface Workspace { id: string; name: string; role: Role; projects: number; members: number }
 export interface WorkspaceDetail { id: string; name: string; role: Role; members: { userId: string; name: string; email: string; role: Role; joinedAt: string }[]; invites: { id: string; role: Role; expiresAt: string }[] }
-export interface ProjectCard { id: string; name: string; workspaceId: string; updatedAt: string; createdAt: string; summary: string; projectType: string; scale: string; level: number; free: string[]; paid: string[]; freeCosts: number[]; paidCosts: number[]; versions: number }
+export interface ProjectCard { id: string; name: string; workspaceId: string; updatedAt: string; createdAt: string; summary: string; projectType: string; scale: string; level: number; techs: Record<Tier, string[]>; costs: Record<Tier, number[]>; versions: number }
 export interface Project { id: string; workspaceId: string; name: string; input: BlueprintInput; blueprint: Blueprint; revision: number; updatedAt: string; outdated: string[]; role?: Role }
-export interface Version { id: string; number: number; label: string; createdAt: string; by: string | null; freeCosts: number[]; paidCosts: number[] }
+export interface Version { id: string; number: number; label: string; createdAt: string; by: string | null; costs: Record<Tier, number[]> }
 export interface Comment { id: string; slot: string | null; body: string; createdAt: string; userId: string | null; by: string | null }
 export interface Documents { titles: Record<DocumentKey, string>; documents: Record<DocumentKey, string>; combined: string }
 

@@ -43,7 +43,7 @@ export function NewPlan() {
   }, []);
 
   if (!analysis) return (
-    <div className="mx-auto max-w-3xl px-4 sm:px-8 pt-8">
+    <div className="mx-auto w-full max-w-3xl px-4 sm:px-8 pt-8">
       <h1 className="text-3xl sm:text-4xl">Start a new plan</h1>
       <p className="mt-3 mb-8 text-soft">Next you will see what was understood and answer anything that is missing.</p>
       {error && <div className="mb-4"><Notice tone="bad">{error}</Notice></div>}
@@ -60,7 +60,7 @@ export function NewPlan() {
     router.push("/plan");
   };
   return (
-    <div className="mx-auto max-w-7xl px-4 sm:px-8 pt-8">
+    <div className="mx-auto w-full max-w-7xl px-4 sm:px-8 pt-8">
       <h1 ref={heading} tabIndex={-1} className="text-3xl sm:text-4xl !outline-none">{questions.length ? "A few things to settle" : "Check what was understood"}</h1>
       <div className="mt-8 grid lg:grid-cols-[1fr_2fr] gap-8 items-start">
         <aside className="lg:sticky lg:top-6">
@@ -81,7 +81,7 @@ export function NewPlan() {
                     {q.options.map((o) => {
                       const on = (answers[q.id] ?? []).includes(o.value);
                       return (
-                        <label key={o.value} className={`inline-flex items-center min-h-11 px-3.5 rounded-md border cursor-pointer has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-violet ${on ? "bg-brand text-white border-[#8f55f7]" : "border-edge hover:bg-sunk"}`}>
+                        <label key={o.value} className={`inline-flex items-center min-h-11 px-3.5 rounded-md border cursor-pointer has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-teal ${on ? "bg-brand text-white border-brand" : "border-edge hover:bg-sunk"}`}>
                           <input type={q.multiple ? "checkbox" : "radio"} name={q.id} className="sr-only" checked={on} onChange={() => setAnswers((a) => ({ ...a, [q.id]: q.multiple ? (on ? a[q.id]!.filter((x) => x !== o.value) : [...(a[q.id] ?? []), o.value]) : [o.value] }))} />
                           {o.label}
                         </label>

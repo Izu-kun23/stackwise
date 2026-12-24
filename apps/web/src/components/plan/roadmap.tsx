@@ -37,7 +37,7 @@ export function Roadmap() {
             <div>
               <h3 className="text-xl">{i + 1}. {p.title}</h3>
               <p className="mt-1 text-soft">{p.days[1] === 0 ? "Ongoing" : p.days[0] === p.days[1] ? `${p.days[0]} days` : `${p.days[0]} to ${p.days[1]} days`}</p>
-              {p.days[1] > 0 && <span aria-hidden className="block h-2 rounded-sm bg-violet mt-2" style={{ width: `${Math.max(4, (p.days[1] / longest) * 100)}%` }} />}
+              {p.days[1] > 0 && <span aria-hidden className="block h-2 rounded-sm bg-teal mt-2" style={{ width: `${Math.max(4, (p.days[1] / longest) * 100)}%` }} />}
               <p className="mt-3">{p.goal}</p>
             </div>
             <ul className="panel divide-y divide-line">{p.tasks.map((t) => (

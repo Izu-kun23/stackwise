@@ -1,9 +1,9 @@
 "use client";
-import { isTrusted, SLOTS, SLOT_ORDER, type Slot } from "@stackwise/core";
+import { isTrusted, SLOTS, SLOT_ORDER, TIER_NAMES, TIERS, type Slot } from "@stackwise/core";
 import { ArrowRight, Plus, RotateCcw, Undo2, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
-import { Notice, TechIcon, TierSwitch, tierStyle, TIER_TEXT } from "../bits";
+import { Notice, TechIcon, TIER_ABOUT, TierSwitch, tierStyle, TIER_TEXT } from "../bits";
 import { useShared } from "../providers";
 import { stageOf, usePlan } from "./context";
 import { priceOf } from "./price";
@@ -17,7 +17,7 @@ export function ChangeSummary() {
   const name = (id: string | null) => (id ? (b.technologies[id]?.name ?? id) : "nothing");
   const delta = m.after - m.before;
   return (
-    <section aria-live="polite" aria-label="What changed" className="panel !border-[#4a3a78] p-5">
+    <section aria-live="polite" aria-label="What changed" className="panel !border-teal p-5">
       <div className="flex items-start gap-4">
         <h3 className="flex-1 text-lg">{Math.abs(delta) < 0.5 ? `The ${TIER_TEXT[change.tier].toLowerCase()} costs the same: ${fmt(m.after)} a month` : `The ${TIER_TEXT[change.tier].toLowerCase()} now costs ${fmt(m.after)} a month, ${fmt(Math.abs(delta))} ${delta > 0 ? "more" : "less"}`}</h3>
         <button className="btn btn-small" onClick={change.undo}><Undo2 size={16} aria-hidden />Undo</button>
@@ -45,7 +45,7 @@ export function AddPart() {
       void api.technologies().then((all) => {
         const used = new Set(b.stacks[tier].picks.map((p) => p.techId));
         const fit = all.filter((t) => t.slots.includes(s)).sort((x, y) => Number(isTrusted(y)) - Number(isTrusted(x)));
-        const first = fit.find((t) => used.has(t.id)) ?? fit.find((t) => t.integrations.some((i) => used.has(i)) && (tier === "paid" || t.cost.plans.some((p) => !p.paid))) ?? fit[0];
+        const first = fit.find((t) => used.has(t.id)) ?? fit.find((t) => t.integrations.some((i) => used.has(i)) && (tier !== "free" || t.cost.plans.some((p) => !p.paid))) ?? fit[0];
         if (first) { setWait(s); choose(s, first.id); }
       }).catch(() => {});
       setSlot("");
@@ -65,25 +65,26 @@ export function Stacks() {
   const shown = new Set<string>();
   return (
     <div className="space-y-7">
-      <div className="flex flex-wrap items-center gap-4 justify-between"><TierSwitch tier={tier} onChange={setTier} note={(t) => fmt(b.stacks[t].costs[stage]!.total)} /></div>
+      <div><TierSwitch tier={tier} onChange={setTier} note={(t) => fmt(b.stacks[t].costs[stage]!.total)} /><p className="mt-3 text-soft max-w-[70ch]">{TIER_ABOUT[tier]}</p></div>
       <ChangeSummary />
       <ul className="grid grid-cols-[minmax(0,1fr)] xl:grid-cols-2 gap-4">
         {s.picks.map((p) => {
           const t = b.technologies[p.techId]!, repeat = shown.has(t.id);
           shown.add(t.id);
-          const across = b.stacks[tier === "free" ? "paid" : "free"].picks.find((x) => x.slot === p.slot)?.techId;
-          // The other stack's choice comes first, then the strongest trusted options.
-          const options = p.alternatives.filter((x) => x.trusted && !x.blocked).sort((x, y) => Number(y.techId === across) - Number(x.techId === across)).slice(0, 3);
+          const across = new Map([...TIERS].reverse().filter((l) => l !== tier).map((l) => [b.stacks[l].picks.find((x) => x.slot === p.slot)?.techId, l] as const));
+          // The other levels' choices come first, then the strongest trusted options.
+          const options = p.alternatives.filter((x) => x.trusted && !x.blocked && !x.unsuited).sort((x, y) => Number(across.has(y.techId)) - Number(across.has(x.techId))).slice(0, 3);
           return (
             <li key={p.slot} aria-label={SLOTS[p.slot]} className="panel flex flex-col">
               <div className="p-5 flex items-start gap-4">
                 <TechIcon tech={t} size={24} tile />
                 <div className="flex-1 min-w-0"><h3 className="text-lg">{t.name}</h3><p className="text-soft">{SLOTS[p.slot]}</p></div>
-                <div className="flex flex-col items-end gap-1.5"><span className="pill"><span aria-hidden className={`dot ${tierStyle(tier).bg}`} />{priceOf(s, t, stage, fmt, repeat)}</span>{p.chosenByUser && <span className="text-violet font-medium">Your choice</span>}</div>
+                <div className="flex flex-col items-end gap-1.5"><span className="pill"><span aria-hidden className={`dot ${tierStyle(tier).bg}`} />{priceOf(s, t, stage, fmt, repeat)}</span>{p.chosenByUser && <span className="text-teal font-medium">Your choice</span>}</div>
               </div>
               <div className="px-5 pb-5 flex-1"><p>{p.explanation}</p>{!repeat && p.tradeoffs[0] && <p className="mt-2 text-soft"><span className="font-medium text-ink">Weak point:</span> {p.tradeoffs[0]}</p>}
-                {p.sameBecause && <p className="mt-2 text-soft"><span className="font-medium text-ink">Same in both stacks:</span> {p.sameBecause}.</p>}</div>
-              {options.length > 0 && <div className="border-t px-5 py-4"><p className="text-soft mb-2.5">Other trusted options</p><ul className="space-y-2.5">{options.map((o) => { const x = b.technologies[o.techId]!; return <li key={o.techId} className="flex gap-3"><span className="pt-0.5"><TechIcon tech={x} size={18} /></span><p className="min-w-0"><span className="font-medium">{x.name}</span>{o.techId === across && <span className={`ml-2 ${tierStyle(tier === "free" ? "paid" : "free").text}`}>in the {tier === "free" ? "paid" : "free"} stack</span>} <span className="text-soft">Better when {x.betterWhen}.{o.alsoChanges && ` ${o.alsoChanges}.`}</span></p></li>; })}</ul></div>}
+                {p.notFree && <p className="mt-2 text-soft"><span className="font-medium text-ink">Why it is not free:</span> {p.notFree}.</p>}
+                {p.sameBecause && <p className="mt-2 text-soft"><span className="font-medium text-ink">Same as the free stack:</span> {p.sameBecause}.</p>}</div>
+              {options.length > 0 && <div className="border-t px-5 py-4"><p className="text-soft mb-2.5">Other trusted options</p><ul className="space-y-2.5">{options.map((o) => { const x = b.technologies[o.techId]!, level = across.get(o.techId); return <li key={o.techId} className="flex gap-3"><span className="pt-0.5"><TechIcon tech={x} size={18} /></span><p className="min-w-0"><span className="font-medium">{x.name}</span>{level && <span className={`ml-2 ${tierStyle(level).text}`}>in the {TIER_NAMES[level].toLowerCase()} stack</span>} <span className="text-soft">Better when {x.betterWhen}.{o.alsoChanges && ` ${o.alsoChanges}.`}</span></p></li>; })}</ul></div>}
               <div className="border-t px-5 py-3 flex justify-end"><button className="btn btn-small" onClick={() => open(p.slot)}>{readOnly ? "Details" : "Details and swaps"}<ArrowRight size={15} aria-hidden /></button></div>
             </li>
           );

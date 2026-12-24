@@ -1,6 +1,6 @@
 # Stackwise
 
-Describe a software idea in plain words. Stackwise works out what it needs and recommends a stack you can start for free and one worth paying for. Each comes with reasons, costs, an architecture diagram, a build plan and documentation.
+Describe a software idea in plain words. Stackwise works out what it needs and recommends tools at three levels: free first, then affordable, then paid. Each comes with reasons, costs, an architecture diagram, a build plan and documentation.
 
 ## Start it
 
@@ -33,7 +33,7 @@ The **Knowledge base** page then lets that account edit entries, record what cha
 The engine is split by job:
 
 - `analysis` turns words into requirements, questions and a complexity level.
-- `recommendation` scores technologies, checks that they work together and compares the two stacks.
+- `recommendation` scores technologies, checks that they work together and compares the three levels.
 - `pricing` works out costs at each size.
 - `architecture` lays out the diagram.
 - `documents` writes the documentation and roadmap.
@@ -41,9 +41,11 @@ The engine is split by job:
 
 A plan is always worked out from three things: the requirements, the knowledge base and the user's own choices. The same input gives the same plan. AI never picks the technologies.
 
-The two stacks are meant to be a real choice. The free stack is the cheapest one that fits. The paid stack is then chosen against it: where both would use the same tool, it takes the next established option that suits the project, unless that would score far lower, cost far more, need a language nobody knows, or add a second platform. When a part stays the same, the plan says why. Only technologies with a maturity rating of 4 or 5 are suggested. The rest can still be picked by hand. These rules are in `packages/core/src/recommendation/engine.ts`.
+Each plan has three levels. **Free** uses free software and free plans that are large enough for the expected number of users, and says why when a part cannot be free. **Affordable** pays only for the parts that keep the product online and hold its data, and keeps the main tools of the free stack so nobody has to rebuild. **Paid** uses paid plans wherever they exist.
 
-The interface follows Coolify's look: dark surfaces and violet actions. Every page has a bar at the top. Only the docs have a sidebar. The docs are written in `apps/web/src/lib/docs.ts`, and a page added there appears in the sidebar by itself. The product pictures on the website are in `apps/web/public/shots`. Run `pnpm --filter @stackwise/web shots` with the site running to take them again. The colours and shared styles are in `apps/web/src/app/globals.css`.
+A tool is only suggested when it suits the project. Tools that are weak at something the project depends on, that miss as much as they match, that need a language the team does not know, or that have a maturity rating below 4 are left out. The paid level uses a different tool only when it suits the project about as well. These rules are in `packages/core/src/recommendation/engine.ts`. `packages/core/test/cases.ts` holds 60 descriptions with the facts that must be read from each and the free tools that are acceptable for it.
+
+The interface follows Netlify's look: warm off-white pages, large white cards and cyan pill buttons. The artwork is Stackwise's own. Every page has a bar at the top. Only the docs have a sidebar. The docs are written in `apps/web/src/lib/docs.ts`, and a page added there appears in the sidebar by itself. The product pictures on the website are in `apps/web/src/shots`. Run `pnpm --filter @stackwise/web shots` with the site running to take them again. The colours and shared styles are in `apps/web/src/app/globals.css`.
 
 ## AI is optional
 

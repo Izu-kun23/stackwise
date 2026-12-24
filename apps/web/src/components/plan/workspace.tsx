@@ -1,5 +1,5 @@
 "use client";
-import { diffStacks, type Analysis, type Blueprint, type BlueprintInput, type DiagramEdits, type Slot, type Tier } from "@stackwise/core";
+import { diffStacks, TIERS, type Analysis, type Blueprint, type BlueprintInput, type DiagramEdits, type Slot, type Tier } from "@stackwise/core";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -22,7 +22,7 @@ import { PartDrawer } from "./part-drawer";
 const Architecture = dynamic(() => import("./architecture").then((m) => m.Architecture), { ssr: false, loading: () => <Busy text="Drawing the diagram" /> });
 const Costs = dynamic(() => import("./costs").then((m) => m.Costs), { ssr: false, loading: () => <Busy text="Adding up costs" /> });
 
-const TABS = { overview: "Overview", stacks: "Stacks", compare: "Free or paid", architecture: "Architecture", costs: "Costs", roadmap: "Roadmap", documents: "Documents", history: "History", discussion: "Discussion" } as const;
+const TABS = { overview: "Overview", stacks: "Stacks", compare: "Compare levels", architecture: "Architecture", costs: "Costs", roadmap: "Roadmap", documents: "Documents", history: "History", discussion: "Discussion" } as const;
 type Tab = keyof typeof TABS;
 /** Tabs that only a saved project has. */
 const TEAM: Tab[] = ["history", "discussion"];
@@ -47,7 +47,7 @@ export function PlanWorkspace({ initial, project: first }: { initial: { input: B
   const dirty = !!project && JSON.stringify(input) !== saved;
   const asked = params.get("tab") as Tab | null;
   const tab: Tab = asked && asked in TABS && (project || !TEAM.includes(asked)) ? asked : "overview";
-  const tier: Tier = params.get("stack") === "paid" ? "paid" : params.get("stack") === "free" ? "free" : blueprint.comparison.verdict.tier;
+  const tier: Tier = TIERS.find((t) => t === params.get("stack")) ?? "free";
   const go = useCallback((next: { tab?: Tab; stack?: Tier }) => {
     const q = new URLSearchParams(window.location.search);
     for (const [k, v] of Object.entries(next)) q.set(k, v);

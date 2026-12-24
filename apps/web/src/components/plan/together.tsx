@@ -1,5 +1,5 @@
 "use client";
-import { SLOTS, type Slot } from "@stackwise/core";
+import { SLOTS, TIER_NAMES, TIERS, type Slot } from "@stackwise/core";
 import { useCallback, useEffect, useState } from "react";
 import { call, messageOf, type Comment, type Project, type Version } from "@/lib/api";
 import { auth } from "@/lib/auth";
@@ -22,7 +22,7 @@ export function History() {
       {!readOnly && <form className="flex flex-wrap items-end gap-3" onSubmit={(e) => { e.preventDefault(); if (label.trim()) void run(async () => { await call("POST", `${base}/versions`, { label: label.trim() }); setLabel(""); await load(); say("Version named."); }); }}><div className="flex-1 max-w-md"><label htmlFor="vl" className="label">Name the saved plan as it is now</label><input id="vl" className="field" maxLength={120} value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Agreed with the client" /></div><button className="btn" disabled={busy || !label.trim()}>Keep this version</button></form>}
       <ol className="panel divide-y divide-line">{list.map((v, i) => (
         <li key={v.id} className="p-4 sm:px-5 flex flex-wrap items-center gap-x-6 gap-y-2"><span className="num text-xl w-10">{v.number}</span><div className="flex-1 min-w-[14rem]"><p className="font-semibold">{v.label}</p><p className="text-soft">{moment(v.createdAt)}{v.by && ` by ${v.by}`}</p></div>
-          <p className="text-soft">Free <span className="num text-ink">{fmt(v.freeCosts[stage] ?? 0)}</span>, paid <span className="num text-ink">{fmt(v.paidCosts[stage] ?? 0)}</span></p>
+          <p className="text-soft">{TIERS.filter((t) => v.costs[t].length).map((t, i) => <span key={t}>{i > 0 && ", "}{i ? TIER_NAMES[t].toLowerCase() : TIER_NAMES[t]} <span className="num text-ink">{fmt(v.costs[t][stage] ?? 0)}</span></span>)}</p>
           {i === 0 ? <span className="font-semibold">Latest</span> : !readOnly && <button className="btn btn-small" disabled={busy || dirty} title={dirty ? "Save or discard your changes first" : undefined} aria-label={`Restore version ${v.number}`} onClick={() => void run(async () => { replace(await call<Project>("POST", `${base}/versions/${v.id}/restore`, { revision: project!.revision })); say(`Version ${v.number} restored.`); })}>Restore</button>}</li>
       ))}</ol>
     </div>
@@ -34,7 +34,7 @@ export function Discussion() {
   const [list, setList] = useState<Comment[] | null>(null), [body, setBody] = useState(""), [slot, setSlot] = useState<Slot | "">(""), [busy, setBusy] = useState(false);
   const base = `/projects/${project!.id}/comments`;
   useEffect(() => { call<Comment[]>("GET", base).then(setList).catch((e) => say(messageOf(e), true)); }, [base, say]);
-  const slots = [...new Set([...blueprint.stacks.free.picks, ...blueprint.stacks.paid.picks].map((p) => p.slot))];
+  const slots = [...new Set(TIERS.flatMap((t) => blueprint.stacks[t].picks).map((p) => p.slot))];
   if (!list) return <Busy />;
   return (
     <div className="max-w-3xl space-y-6">

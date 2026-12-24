@@ -3,6 +3,10 @@ import { REGIONS, type Component, type Need, type Requirements, type Tier } from
 
 const CONTENT = ["portfolio", "landing", "blog"];
 
+/** An offline app for one person or one computer needs no server at all: its records stay on the device. */
+export const isLocal = (r: Requirements) => r.features.includes("offline") && !r.platforms.includes("web")
+  && !r.features.some((f) => ["auth", "payments", "orders", "messaging", "realtime", "email", "sms", "push", "ai", "tenancy", "integrations"].includes(f));
+
 /** Turns requirements into weighted needs, each with the reason it exists. Technologies are matched against these. */
 export function deriveNeeds(r: Requirements): Need[] {
   const needs: Need[] = [];
@@ -31,8 +35,9 @@ export function deriveNeeds(r: Requirements): Need[] {
   if (has("realtime", "messaging")) add("realtime", 3, "people expect updates without refreshing");
 
   const ruleCount = ["orders", "payments", "payouts", "roles", "tenancy", "ledger", "subscriptions", "tracking", "audit", "booking"].filter((f) => r.features.includes(f as never)).length;
-  if (ruleCount >= 4) add("business-logic", ruleCount >= 6 ? 4 : 3, "it has many rules around orders, money and permissions");
+  if (ruleCount >= 4) add("business-logic", ruleCount >= 6 || has("ledger") ? 4 : 3, "it has many rules around orders, money and permissions");
   else if (ruleCount) add("simple-server", 2, "its server rules are modest");
+  if (r.projectType === "api") add("api", 4, "other developers call it from their own software");
   if (has("roles", "admin")) add("roles", 2, "different people may do different things");
   if (has("tenancy")) add("tenancy", 3, "each customer organisation must be kept separate");
   if (has("tenancy") && r.scale === "large" || r.projectType === "fintech" || r.projectType === "health") add("enterprise-auth", 2, "larger organisations will ask for company sign-on");
@@ -52,6 +57,10 @@ export function deriveNeeds(r: Requirements): Need[] {
   if (["UK", "EU", "US", "CA"].includes(r.region)) add("europe-us", 3, `most customers are in ${r.region === "UK" || r.region === "US" || r.region === "EU" ? "the " : ""}${REGIONS[r.region]}`);
   else if (r.region === "global") add("europe-us", 1, "customers may come from many countries");
 
+  if (r.region === "IN") add("india", 4, "most customers are in India");
+  if (has("video-calls")) add("video-calls", 5, "people talk to each other live");
+  if (has("content") && has("roles")) add("editors", 4, "several people write and publish");
+
   if (r.hosting === "selfhost") add("self-host", 4, "you are happy to run your own server");
   else add("low-ops", r.hosting === "managed" ? 3 : 2, r.experience === "beginner" ? "you should not have to look after servers while learning" : "time is better spent on the product than on servers");
   if (r.experience === "beginner" || r.scale === "prototype") add("quick-start", 3, r.experience === "beginner" ? "you are early in your experience" : "the first goal is a working version");
@@ -64,11 +73,11 @@ export function deriveNeeds(r: Requirements): Need[] {
 }
 
 /**
- * Money changes what matters. A paid host looks after servers, so upkeep counts for less when choosing a paid backend,
+ * Money changes what matters. A paid host looks after servers, so upkeep counts for less at the paid level,
  * and the control that a real backend gives over rules and money counts for more.
  */
 export function needsForTier(needs: Need[], tier: Tier): Need[] {
-  if (tier === "free") return needs;
+  if (tier !== "paid") return needs;
   const factor: Partial<Record<string, number>> = { "low-ops": 0.5, "quick-start": 0.5, "business-logic": 1.75, transactions: 1.5, compliance: 1.5, scale: 1.5 };
   return needs.map((n) => ({ ...n, weight: n.weight * (factor[n.tag] ?? 1) }));
 }
@@ -80,30 +89,33 @@ export function requiredComponents(r: Requirements): Component[] {
   const add = (slot: Component["slot"], because: string, optional = false) => out.push({ slot, because, optional });
   const phone = r.platforms.includes("android") || r.platforms.includes("ios");
   const web = r.platforms.includes("web");
-  const serverFeatures = r.features.filter((f) => !["content", "analytics", "video", "maps", "search"].includes(f));
+  const local = isLocal(r), content = CONTENT.includes(r.projectType);
+  const serverFeatures = r.features.filter((f) => !["content", "analytics", "video", "maps", "search", "offline", ...(content ? ["email", "roles", "admin"] : [])].includes(f));
   // A content site with a contact form does not need a backend: the host or a form service can take the message.
-  const server = phone || serverFeatures.some((f) => !(CONTENT.includes(r.projectType) && f === "email"));
+  const server = !local && (r.projectType === "api" || serverFeatures.length > 0);
 
   if (phone) add("mobile", r.platforms.includes("android") && r.platforms.includes("ios") ? "It runs on Android and iOS" : `It runs on ${r.platforms.includes("ios") ? "iOS" : "Android"}`);
-  if (web) add("web", "People use it in a browser");
-  else if (has("admin")) add("web", "Staff need a small web panel to manage the app");
+  if (web && r.projectType !== "api") add("web", "People use it in a browser");
+  else if (!local && has("admin")) add("web", "Staff need a small web panel to manage the app");
   if (r.platforms.includes("desktop")) add("desktop", "It is installed on a computer");
   if (server) add("backend", "Rules, permissions and integrations must run on a server");
-  if (server && (has("auth", "catalog", "orders", "booking", "posts", "courses", "tenancy", "ledger", "reports") || phone)) add("database", "Records have to be stored and linked");
+  if (local) add("database", "Records are kept on the device");
+  if (server && r.projectType === "api") add("database", "Keys, limits and results have to be stored");
+  else if (server && (has("auth", "catalog", "orders", "booking", "posts", "courses", "tenancy", "ledger", "reports") || phone)) add("database", "Records have to be stored and linked");
   if (has("auth")) add("auth", "People sign in");
-  if (has("uploads", "catalog", "video")) add("storage", has("catalog") ? "Photos and documents need a home outside the database" : "Uploaded files need a home outside the database");
+  if (!local && (has("video") || (has("uploads", "catalog") && r.hosting !== "selfhost"))) add("storage", has("catalog") ? "Photos and documents need a home outside the database" : "Uploaded files need a home outside the database");
   if (has("payments", "subscriptions")) add("payments", "Customers pay through it");
   if (has("push") && phone) add("push", "It alerts people when the app is closed");
   if (has("email") && server) add("email", "It sends confirmations and account messages");
   if (has("sms")) add("sms", "It sends codes or alerts by text message");
   if (has("realtime", "messaging")) add("realtime", "Screens update while people watch");
-  if (has("search") && has("catalog", "posts", "courses", "content")) add("search", "People look for items by name and filter");
+  if (!local && has("search") && has("catalog", "posts", "courses", "content")) add("search", "People look for items by name and filter");
   if (has("maps")) add("maps", "It shows places or routes");
   if (has("ai")) add("ai", "It includes AI features");
   if (has("video", "video-calls")) add("video", has("video-calls") ? "People talk by voice or video" : "It streams video");
   if (server && has("jobs", "ledger", "subscriptions")) add("jobs", "Some work happens on a schedule or in the background");
   if (has("content") && web) add("cms", "Content changes without touching the code");
-  if (web || has("admin")) add("hosting", "The website needs an address and a server near visitors");
+  if ((web && r.projectType !== "api") || (!web && !local && has("admin"))) add("hosting", "The website needs an address and a server near visitors");
   if (server) add("monitoring", "You need to hear about errors before customers report them");
   if (has("analytics") || (web && CONTENT.includes(r.projectType))) add("analytics", "You want to see what people use", true);
   add("vcs", "Every change should be recorded and reversible");

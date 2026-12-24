@@ -28,18 +28,26 @@ async function accessible(page: Page, where: string) {
   expect.soft(r.violations.map((v) => `${where}: ${v.id} ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ")}`)).toEqual([]);
 }
 
-test("the homepage example sets two different stacks side by side", async ({ page }) => {
+test("the homepage examples show free tools first, then affordable, then paid", async ({ page }) => {
   await page.goto("/");
   const examples = page.getByRole("group", { name: "Example project" });
   for (const name of ["Marketplace app", "Salon bookings", "Invoicing SaaS", "Portfolio"]) {
     await examples.getByRole("button", { name }).click();
-    for (const part of ["Mobile app", "Web frontend", "Backend", "Database"]) {
-      const row = page.getByRole("row", { name: new RegExp(`^${part}`) });
-      if (!(await row.count())) continue;
-      const [free, paid] = await row.getByRole("cell").allInnerTexts();
-      expect(free!.split("\n")[0], `${name}: ${part}`).not.toBe(paid!.split("\n")[0]);
-    }
+    const heads = await page.getByRole("region", { name: `Stacks for ${name}` }).getByRole("columnheader").allInnerTexts();
+    expect(heads.slice(1, 4)).toEqual(["Free stack", "Affordable stack", "Paid stack"]);
+    const costs = (await page.getByRole("row", { name: /^Monthly, 1,000 users/ }).getByRole("cell").allInnerTexts()).slice(0, 3).map((x) => Number(x.replace(/[$,]/g, "")));
+    expect(costs[0], name).toBe(0);
+    expect(costs[1]!, name).toBeGreaterThan(0);
+    expect(costs[2]!, name).toBeGreaterThanOrEqual(costs[1]!);
   }
+});
+
+test("an unclear description is asked about before anything is suggested", async ({ page }) => {
+  await page.goto("/");
+  await page.locator("form").getByRole("textbox").fill("I want to build an app");
+  await page.getByRole("button", { name: "Read my idea" }).click();
+  await expect(page.getByText("Which of these is closest to what you are building?")).toBeVisible();
+  await expect(page.getByText("What will people do in it?")).toBeVisible();
 });
 
 test("the top bar reaches every page, and only the docs have a sidebar", async ({ page }) => {
@@ -144,8 +152,8 @@ test("saving, versions, copying, comparing and deleting", async ({ page }) => {
   await picks.nth(0).check(); await picks.nth(1).check();
   await page.getByRole("link", { name: "Compare them" }).click();
   await expect(page.getByRole("columnheader")).toHaveCount(3);
-  await page.getByRole("combobox", { name: /^Stack for/ }).first().selectOption("paid");
-  await expect(page).toHaveURL(/paid/);
+  await page.getByRole("combobox", { name: /^Stack for/ }).first().selectOption("affordable");
+  await expect(page).toHaveURL(/affordable/);
   await expect(page.getByRole("cell", { name: /Supabase/ }).first()).toBeVisible();
   await accessible(page, "compare");
 
@@ -222,7 +230,7 @@ test("an administrator updates a price", async ({ page }) => {
 test("public pages and every part of a plan meet WCAG AA", async ({ page }) => {
   for (const u of ["/", "/how-to-use", "/about", "/docs", "/docs/choosing", "/docs/install", "/new", "/technologies", "/technologies/paystack", "/login", "/signup"]) { await page.goto(u); await accessible(page, u); }
   await plan(page);
-  for (const t of ["Overview", "Stacks", "Free or paid", "Architecture", "Costs", "Roadmap", "Documents"]) { await tab(page, t); await page.waitForTimeout(400); await accessible(page, t); }
+  for (const t of ["Overview", "Stacks", "Compare levels", "Architecture", "Costs", "Roadmap", "Documents"]) { await tab(page, t); await page.waitForTimeout(400); await accessible(page, t); }
   await tab(page, "Stacks");
   await page.getByRole("button", { name: "Details and swaps" }).first().click();
   await accessible(page, "part details");

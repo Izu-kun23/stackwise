@@ -1,4 +1,4 @@
-import { buildBlueprint, DOCUMENTS, ENGINE_VERSION, generateDocuments, joinDocuments, zBlueprintInput } from "@stackwise/core";
+import { buildBlueprint, DOCUMENTS, ENGINE_VERSION, generateDocuments, joinDocuments, TIERS, zBlueprintInput } from "@stackwise/core";
 import { sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";
@@ -12,7 +12,7 @@ import { limit } from "../lib/limit";
 import { mailEnabled } from "../lib/mail";
 import { rates } from "../rates";
 
-const zTier = z.enum(["free", "paid"]);
+const zTier = z.enum(TIERS);
 
 /** Everything a visitor can do without an account. Nothing here is stored. */
 export const publicRoutes = new Hono()

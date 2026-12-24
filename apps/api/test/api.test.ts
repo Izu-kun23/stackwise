@@ -80,8 +80,8 @@ describe("accounts and projects", () => {
     project = r.data.id;
     const list = (await ada.call("GET", "/v1/projects")).data;
     expect(list[0]).toMatchObject({ id: project, projectType: "marketplace", level: 3, versions: 1 });
-    expect(list[0].free).toContain("paystack");
-    expect(list[0].freeCosts).toHaveLength(4);
+    expect(list[0].techs.free).toContain("paystack");
+    expect(list[0].costs.affordable).toHaveLength(4);
   });
   it("records a stack change, refuses a stale save and restores", async () => {
     const saved = await ada.call("PUT", `/v1/projects/${project}`, { revision: 1, input: input(undefined, { free: { backend: "firebase" } }) });
@@ -91,7 +91,7 @@ describe("accounts and projects", () => {
     const versions = (await ada.call("GET", `/v1/projects/${project}/versions`)).data;
     expect(versions.map((x: { label: string }) => x.label)).toEqual(["Free stack: Backend set to Firebase", "First version"]);
     const back = await ada.call("POST", `/v1/projects/${project}/versions/${versions[1].id}/restore`, { revision: 2 });
-    expect(back.data.blueprint.stacks.free.picks.find((p: { slot: string }) => p.slot === "backend").techId).toBe("appwrite");
+    expect(back.data.blueprint.stacks.free.picks.find((p: { slot: string }) => p.slot === "backend").techId).toBe("supabase");
     expect(back.data.revision).toBe(3);
   });
   it("saves diagram edits without adding to the history", async () => {

@@ -52,7 +52,7 @@ const index = new Map(PAIRS.map(([a, b, level, note]) => [[a, b].sort().join("|"
 const BAAS_DB = new Set(["appwrite", "firebase", "convex"]);
 const SQL_DB = new Set(["postgresql", "neon", "rds", "supabase", "mysql", "turso"]);
 const PG = new Set(["postgresql", "neon", "rds", "supabase"]);
-const label: Record<string, string> = { next: "Next.js", "ssr-js": "server-rendered JavaScript", static: "static files", node: "Node.js", python: "Python", php: "PHP", go: "Go", jvm: "Java", "web-host": "server functions" };
+const label: Record<string, string> = { next: "Next.js", "ssr-js": "server-rendered JavaScript", static: "static files", node: "Node.js", python: "Python", php: "PHP", go: "Go", jvm: "Java", dotnet: ".NET", "web-host": "server functions" };
 
 type Placed = { slot: Slot; tech: Technology };
 
@@ -93,6 +93,7 @@ export function checkPair(x: Placed, y: Placed): CompatCheck | null {
   if (bd) {
     const [be, db] = bd;
     if (be.category === "baas") return result("blocked", `${be.name} works with its own database`);
+    if (db.runtime === "local-db") return result("caution", `${db.name} keeps data in one file, so a shared backend is better served by a database server`);
     if (BAAS_DB.has(db.id)) return result("caution", `${db.name}'s database is reached through its server library rather than a normal database connection`);
     if (["django", "laravel", "spring"].includes(be.id) && db.id === "turso") return result("caution", `No official ${be.name} driver`);
     if (be.id === "nextjs-api" && db.runtime === "server-db") return result("caution", "Server functions open many connections; a self-run database needs a connection pool and a server of its own");
@@ -105,20 +106,22 @@ export function checkPair(x: Placed, y: Placed): CompatCheck | null {
     if (au.id === "better-auth" && be.runtime !== "node" && be.runtime !== "web-host") return result("blocked", `Better Auth is a TypeScript library and cannot run in ${be.name}`);
     if (au.id === "django-auth" && be.id !== "django") return result("blocked", "Only available inside Django");
     if (au.id === "laravel-auth" && be.id !== "laravel") return result("blocked", "Only available inside Laravel");
+    if (au.id === "aspnet-identity" && be.id !== "aspnet") return result("blocked", "Only available inside ASP.NET Core");
     if (au.category === "baas") return result(be.category === "baas" ? "blocked" : "works", be.category === "baas" ? "Two backend platforms would both manage accounts" : `The backend must verify ${au.name}'s tokens on each request`);
-    if ((au.id === "django-auth" && be.id === "django") || (au.id === "laravel-auth" && be.id === "laravel")) return result("native", "Part of the framework");
+    if ((au.id === "django-auth" && be.id === "django") || (au.id === "laravel-auth" && be.id === "laravel") || au.id === "aspnet-identity") return result("native", "Part of the framework");
     return au.integrations.includes(be.id) || be.integrations.includes(au.id) ? result("good", "Official library available") : result("works", "The backend verifies standard tokens");
   }
   const da = pair("database", "auth");
   if (da) {
     const [db, au] = da;
     if (au.id === "better-auth") return SQL_DB.has(db.id) || db.id === "mongodb" ? result("good", "Accounts are stored in this database") : result("blocked", `Better Auth has no adapter for ${db.name}`);
-    if (["django-auth", "laravel-auth"].includes(au.id)) return SQL_DB.has(db.id) ? result("good", "Accounts are stored in this database") : result("caution", "The framework's accounts expect a relational database");
+    if (["django-auth", "laravel-auth", "aspnet-identity"].includes(au.id)) return SQL_DB.has(db.id) ? result("good", "Accounts are stored in this database") : result("caution", "The framework's accounts expect a relational database");
     return null;
   }
   const bh = pair("database", "server");
   if (bh) return bh[0].runtime === "server-db" ? result("good", `${bh[0].name} runs beside the backend`) : result("good", "Connects over an encrypted link; choose nearby regions");
   const dh = pair("database", "hosting");
+  if (dh && dh[0].runtime === "server-db" && dh[1].slots.includes("server")) return result("good", `${dh[1].name} runs ${dh[0].name} on the same server`);
   if (dh && dh[0].runtime === "server-db") return result("caution", `${dh[1].name} does not run databases, so ${dh[0].name} needs a server elsewhere`);
 
   const mp = pair("mobile", "push");
@@ -138,6 +141,7 @@ export function checkPair(x: Placed, y: Placed): CompatCheck | null {
   if (bj) {
     if (bj[1].runtime === "needs-node-server" && bj[0].runtime !== "node") return result("blocked", `${bj[1].name} needs an always-on Node.js server`);
     if (bj[1].id === "laravel-queues" && bj[0].id !== "laravel") return result("blocked", "Only available inside Laravel");
+    if (bj[1].id === "hangfire" && bj[0].runtime !== "dotnet") return result("blocked", "Hangfire is for .NET backends");
     if (bj[1].id === "celery" && bj[0].runtime !== "python") return result("blocked", "Celery is for Python backends");
     if (bj[1].category === "baas") return result("blocked", `Runs only with ${bj[1].name} as the backend`);
   }

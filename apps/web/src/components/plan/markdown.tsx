@@ -11,7 +11,7 @@ function Mermaid({ code }: { code: string }) {
     void import("mermaid").then(async ({ default: m }) => {
       // Boxes are sized by measuring text, so the font has to be there first.
       await document.fonts.ready;
-      m.initialize({ startOnLoad: false, securityLevel: "strict", theme: "dark", fontFamily: getComputedStyle(document.body).fontFamily, themeVariables: { fontSize: "14px" } });
+      m.initialize({ startOnLoad: false, securityLevel: "strict", theme: "neutral", fontFamily: getComputedStyle(document.body).fontFamily, themeVariables: { fontSize: "14px" } });
       const r = await m.render(id, code);
       if (live) setSvg(r.svg);
     }).catch(() => { if (live) setFailed(true); });
